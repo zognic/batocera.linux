@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import asyncio
@@ -20,7 +40,15 @@ from batocera_common.dict import merge
 from batocera_common.fs import directory_differences
 from batocera_common.paths import CACHE, CONFIGS
 from batocera_common.yaml import safe_dump_yaml12, safe_load_yaml12
-from batocera_launch import BatoceraException, Command, Emulator, HotkeysContext, ParallelStartupTaskMixin, download
+from batocera_launch import (
+    BatoceraException,
+    Command,
+    Emulator,
+    HotkeysContext,
+    ParallelStartupTaskMixin,
+    download,
+    state_manager,
+)
 from batocera_launch.devices.video import get_current_output, list_wayland_outputs
 from batocera_launch.paths import configure_emulator
 
@@ -359,8 +387,19 @@ def _migrate_dev_hdd0(config_dir: Path, hdd0_dir: Path, /) -> None:
 
     hdd0_dir.parent.mkdir(parents=True, exist_ok=True)
 
+    if legacy_dev_hdd0.is_symlink():
+        try:
+            hdd0_dir.symlink_to(legacy_dev_hdd0.resolve())
+            legacy_dev_hdd0.unlink()
+        except Exception:
+            _logger.exception('Failed to move the RPCS3 dev_hdd0 link from %s to %s', legacy_dev_hdd0, hdd0_dir)
+            return
+
+        _logger.debug('Moved the RPCS3 dev_hdd0 link from %s to %s', legacy_dev_hdd0, hdd0_dir)
+        return
+
     try:
-        shutil.copytree(legacy_dev_hdd0, hdd0_dir)
+        shutil.copytree(legacy_dev_hdd0, hdd0_dir, symlinks=True)
     except Exception:
         _logger.exception('Failed to copy RPCS3 dev_hdd0 from %s to %s', legacy_dev_hdd0, hdd0_dir)
         return
@@ -651,9 +690,10 @@ class RPCS3(ParallelStartupTaskMixin, Emulator):
         if config_file_path.is_file():
             rpcs3_yml_config = safe_load_yaml12(config_file_path, dict[str, dict[str, Any]]) or {}
 
-        # VFS is no longer stored in config.yml: RPCS3 reads it from a dedicated vfs.yml
-        # file. Drop any stale VFS section that older versions may have written here.
-        rpcs3_yml_config.pop('VFS', None)
+        # VFS mount points moved to vfs.yml, drop the stale ones but keep the VFS settings RPCS3 still reads here
+        if isinstance(vfs := rpcs3_yml_config.get('VFS'), dict):
+            for mount in [key for key in vfs if key.startswith(('/', '$('))]:
+                del vfs[mount]
 
         # Add Nodes if not in the file
         if 'Core' not in rpcs3_yml_config:
@@ -950,6 +990,8 @@ class RPCS3(ParallelStartupTaskMixin, Emulator):
 
         if not self.config.get_bool('rpcs3_gui') and rom_name:
             args.append('--no-gui')
+
+        args += state_manager(self.config).boot_args
 
         # RPCS3 opens the game window on Qt's first screen, not the one labwc placed it on
         outputs = await list_wayland_outputs()

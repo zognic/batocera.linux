@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 from os import environ
@@ -7,7 +27,7 @@ from typing import TYPE_CHECKING, Final
 from batocera_common.configparser import CaseSensitiveConfigParser
 from batocera_common.dataclasses import cached_dataclass, cached_property
 from batocera_common.paths import BIOS, CACHE, CHEATS, CONFIGS, ROMS, SAVES, SCREENSHOTS
-from batocera_launch import BatoceraException, Command, Emulator, HotkeysContext
+from batocera_launch import BatoceraException, Command, Emulator, HotkeysContext, state_manager
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -57,6 +77,8 @@ _BIOS_LISTS: Final[Mapping[str, Sequence[str]]] = {
 _BIOS_REGION_KEYS: Final = {'NTSCU': 'PathNTSCU', 'PAL': 'PathPAL', 'NTSCJ': 'PathNTSCJ'}
 
 _PEDAL_KEYS: Final = {1: 'c', 2: 'v', 3: 'b', 4: 'n'}
+
+_STATE_SLOTS: Final = range(1, 11)
 
 # SDL2 pad bindings are identical for every controller
 _PAD_BINDINGS: Final = {
@@ -119,13 +141,18 @@ def _language() -> str:
 
 def _rewrite_m3u_full_path(m3u: Path, /) -> Path:
     """Rewrite an m3u with absolute paths, working around DuckStation's handling of relative ones."""
-    first_line = m3u.read_text().splitlines()[0].rstrip()
-    rewritten = Path('/tmp') / Path(first_line).with_suffix('.m3u').name
+    entries = [line.strip() for line in m3u.read_text().splitlines()]
+    entries = [entry for entry in entries if entry and not entry.startswith('#')]
+    if not entries:
+        return m3u
 
-    with m3u.open() as source, rewritten.open('w') as target:
-        for line in source:
-            # handle both "/MGScd1.chd" and "MGScd1.chd"
-            target.write(str(m3u.parent / line.removeprefix('/')))
+    rewritten = Path('/tmp') / Path(entries[0]).with_suffix('.m3u').name
+    with rewritten.open('w') as target:
+        for entry in entries:
+            disc = Path(entry)
+            if not (disc.is_absolute() and disc.exists()):
+                disc = m3u.parent / entry.removeprefix('/')
+            target.write(f'{disc}\n')
 
     return rewritten
 
@@ -160,8 +187,6 @@ class Duckstation(Emulator):
                 'exit': ['KEY_LEFTALT', 'KEY_F4'],
                 'menu': 'KEY_F7',
                 'reset': 'KEY_F6',
-                'restore_state': 'KEY_F1',
-                'save_state': 'KEY_F2',
                 'previous_slot': 'KEY_F3',
                 'next_slot': 'KEY_F4',
                 'rewind': 'KEY_F5',
@@ -371,6 +396,21 @@ class Duckstation(Emulator):
             else:
                 settings.set(
                     'Cheevos',
+                    'Overlays',
+                    self.config.get_bool('retroachievements.challenge_indicators', return_values=('true', 'false')),
+                )
+                settings.set(
+                    'Cheevos',
+                    'LeaderboardNotifications',
+                    self.config.get_bool('retroachievements.leaderboards', return_values=('true', 'false')),
+                )
+                settings.set(
+                    'Cheevos',
+                    'EncoreMode',
+                    self.config.get_bool('retroachievements.encore', return_values=('true', 'false')),
+                )
+                settings.set(
+                    'Cheevos',
                     'UnofficialTestMode',
                     self.config.get_bool('retroachievements.unofficial', return_values=('true', 'false')),
                 )
@@ -423,6 +463,12 @@ class Duckstation(Emulator):
             settings.set('Hotkeys', hotkey, key)
         if settings.has_option('Hotkeys', 'OpenQuickMenu'):
             settings.remove_option('Hotkeys', 'OpenQuickMenu')
+        # the save state manager's keys for each slot; DuckStation's per-game slots are the *GlobalState* names
+        for slot in _STATE_SLOTS:
+            settings.remove_option('Hotkeys', f'LoadGameState{slot}')
+            settings.remove_option('Hotkeys', f'SaveGameState{slot}')
+            settings.set('Hotkeys', f'LoadGlobalState{slot}', f'Keyboard/Control & Keyboard/F{slot}')
+            settings.set('Hotkeys', f'SaveGlobalState{slot}', f'Keyboard/Control & Keyboard/Shift & Keyboard/F{slot}')
 
         ## [CDROM]
         settings.set('CDROM', 'AllowBootingWithoutSBIFile', self.config.get('duckstation_boot_without_sbi', 'false'))
@@ -523,13 +569,15 @@ class Duckstation(Emulator):
         self._write_settings()
 
         if Path('/usr/bin/duckstation-qt').exists():
-            args: list[str | Path] = ['duckstation-qt', '-batch', '-nogui', '--', rom]
+            args: list[str | Path] = ['duckstation-qt', '-batch', '-nogui']
         else:
-            args = ['duckstation-nogui', '-batch', '-fullscreen', '--', rom]
+            args = ['duckstation-nogui', '-batch', '-fullscreen']
+
+        args.extend([*state_manager(self.config).boot_args, '--', rom])
 
         env: dict[str, str | Path] = {
             'XDG_CONFIG_HOME': CONFIGS,
-            'QT_QPA_PLATFORM': 'xcb' if self._legacy or not environ.get('WAYLAND_DISPLAY') else 'wayland',
+            'QT_QPA_PLATFORM': 'xcb' if self._legacy or not self.wayland_session else 'wayland',
             'SDL_JOYSTICK_HIDAPI': '0',
         }
 

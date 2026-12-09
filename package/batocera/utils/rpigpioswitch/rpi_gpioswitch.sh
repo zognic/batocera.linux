@@ -41,7 +41,7 @@ powerdevices=(
               RETROFLAG_64PI "Retroflag 64Pi case for Raspberry Pi 5" \
               RETROFLAG_ADV "Retroflag Including NESPi+ SuperPi and MegaPi cases" \
               RETROFLAG_GPI "Retroflag GPi case for Raspberry 0" \
-              ARGONONE "Fan control for RPi4 & RPi5 Argon One case" \
+              ARGONONE "Argon ONE fan and power button (RPi4 & RPi5)" \
               KINTARO "SNES style case from SuperKuma aka ROSHAMBO" \
               MAUSBERRY "A neat power device from Mausberry circuits" \
               ONOFFSHIM "The cheapest power device from Pimoroni" \
@@ -88,26 +88,23 @@ function atx_raspi_start()
     SHUTDOWN=$1
     REBOOTPULSEMINIMUM=200        #reboot pulse signal should be at least this long
     REBOOTPULSEMAXIMUM=600        #reboot pulse signal should be at most this long
-    echo "$SHUTDOWN" > /sys/class/gpio/export
-    echo "in" > /sys/class/gpio/gpio$SHUTDOWN/direction
 
     # Added reboot feature (with ATXRaspi R2.6 (or ATXRaspi 2.5 with blue dot on chip)
     # Hold ATXRaspi button for at least 500ms but no more than 2000ms and a reboot HIGH pulse of 500ms length will be issued
 
     # This is GPIO 8 (pin 24 on the pinout diagram).
     # This is an output from Pi to ATXRaspi and signals that the Pi has booted.
-    # This pin is asserted HIGH as soon as this script runs (by writing "1" to /sys/class/gpio/gpio8/value)
+    # This pin is asserted HIGH as soon as this script runs
     BOOT=$2
-    echo "$BOOT" > /sys/class/gpio/export
-    echo "out" > /sys/class/gpio/gpio$BOOT/direction
-    echo "1" > /sys/class/gpio/gpio$BOOT/value
+    gpioset -c gpiochip0 $BOOT=1 &
+    echo $! > /tmp/atxraspi.pid
 
     echo "ATXRaspi shutdown script started: asserted pins ($SHUTDOWN=input,LOW; $BOOT=output,HIGH). Waiting for GPIO$SHUTDOWN to become HIGH..."
 
     #This loop continuously checks if the shutdown button was pressed on ATXRaspi (GPIO7 to become HIGH), and issues a shutdown when that happens.
     #It sleeps as long as that has not happened.
     while true; do
-        shutdownSignal=$(cat /sys/class/gpio/gpio$SHUTDOWN/value)
+        shutdownSignal=$(gpioget -c gpiochip0 --numeric $SHUTDOWN)
         if [ $shutdownSignal = 0 ]; then
             /bin/sleep 0.2
         else
@@ -120,7 +117,7 @@ function atx_raspi_start()
                     poweroff
                     exit
                 fi
-                shutdownSignal=$(cat /sys/class/gpio/gpio$SHUTDOWN/value)
+                shutdownSignal=$(gpioget -c gpiochip0 --numeric $SHUTDOWN)
             done
             #pulse went LOW, check if it was long enough, and trigger reboot
             if [ $(($(date +%s%N | cut -b1-13)-$pulseStart)) -gt $REBOOTPULSEMINIMUM ]; then
@@ -134,10 +131,7 @@ function atx_raspi_start()
 
 function atx_raspi_stop()
 {
-    # Cleanup GPIO init
-    for i in $*; do
-        echo "$i" > /sys/class/gpio/unexport
-    done
+    kill $(cat /tmp/atxraspi.pid) &> /dev/null
 }
 
 function atx_raspi_config()
@@ -152,9 +146,9 @@ function mausberry_start()
     # $1 is the GPIO pin connected to the lead on switch labeled OUT - GPIO23 -- will get high if button is pressed (therefore the label OUT)
     # $2 is the GPIO pin connected to the lead on switch labeled IN -- GPIO24 -- is set high and feeds the device (therefore the label IN)
     # init
-    gpioset 0 $2=1
+    gpioset -c gpiochip0 -z $2=1
 
-    while [ $(gpioget 0 $1) -eq 0 ]; do
+    while [ "$(gpioget -c gpiochip0 --numeric $1)" = "0" ]; do
         sleep 1
     done
 
@@ -187,15 +181,15 @@ function onoffshim_start()
 
 
     # This is Button command (GPIO17 default)
-    power=$(gpioget 0 $1)
+    power=$(gpioget -c gpiochip0 --numeric $1)
     echo $$ > /tmp/powerswitch.pid
     [ $power -eq 0 ] && switchtype=1 #Sliding Switch
     [ $power -eq 1 ] && switchtype=0 #Momentary push button
 
     until [ $power -eq $switchtype ]; do
-        gpiomon --num-events=1 -s 0 $1
+        gpiomon -c gpiochip0 -n 1 -q $1
         sleep 0.1
-        power=$(gpioget 0 $1)
+        power=$(gpioget -c gpiochip0 --numeric $1)
 done
 
     # Switch off
@@ -258,14 +252,11 @@ function msldigital_start()
 {
     # Init GPIO :
     # $1 is the GPIO pin receiving the shut-down signal
-    echo "$1" > /sys/class/gpio/export
-    echo "in" > /sys/class/gpio/gpio$1/direction
-
     # Wait for switch off signal
     power=0
     while [ "$power" = "0" ]; do
         sleep 1
-        power=$(cat /sys/class/gpio/gpio$1/value)
+        power=$(gpioget -c gpiochip0 --numeric $1)
     done
 
     # Switch off
@@ -279,32 +270,12 @@ function msldigital_stop()
 {
     if [ -f "/tmp/shutdown.please" ] || [ -f "/tmp/poweroff.please" ]; then
         if [ -f "/tmp/shutdown.please" ] && [ "$CONFVALUE" = "REMOTEPIBOARD_2005" ]; then
-            # Init GPIO
-            GPIOpin=15
-            echo "$GPIOpin" > /sys/class/gpio/export
-
-            # Execute shutdown sequence on pin
-            echo "out" > /sys/class/gpio/gpio$GPIOpin/direction
-            echo "1" > /sys/class/gpio/gpio$GPIOpin/value
-            usleep 125000
-            echo "0" > /sys/class/gpio/gpio$GPIOpin/value
-            usleep 200000
-            echo "1" > /sys/class/gpio/gpio$GPIOpin/value
-            usleep 400000
-            echo "0" > /sys/class/gpio/gpio$GPIOpin/value
+            # Execute shutdown sequence on pin 15
+            gpioset -c gpiochip0 -t 125ms,200ms,400ms,0 15=1
             sleep 1
-
-            # Uninit GPIO
-            echo "$GPIOpin" > /sys/class/gpio/unexport
         fi
-        echo "out" > /sys/class/gpio/gpio$1/direction
-        echo "1" > /sys/class/gpio/gpio$1/value
-        sleep 3
+        gpioset -c gpiochip0 -t 0 -p 3s $1=1
     fi
-    # Cleanup GPIO init
-    for i in $*; do
-        echo "$i" > /sys/class/gpio/unexport
-    done
 }
 
 function msldigital_config()
@@ -391,8 +362,14 @@ function retroflag_config()
 # Pi5: https://argon40.com/products/argon-one-v3-case-for-raspberry-pi-5
 function argonone_start()
 {
+    local arch
+    arch="$(cat /usr/share/batocera/batocera.arch)" || return 1
+    case "$arch" in
+        bcm2711|bcm2712) ;;
+        *) echo "Unsupported Argon ONE platform: $arch" >&2; return 1 ;;
+    esac
     #------ CONFIG SECTION ------
-    case $(cat /usr/share/batocera/batocera.arch) in
+    case "$arch" in
         bcm2711)
 	    if ! grep -q "^dtparam=i2c_arm=on" "/boot/config.txt"; then
 		 mount -o remount,rw /boot
@@ -430,18 +407,32 @@ function argonone_start()
 
 function argonone_stop()
 {
-    pid=$(pgrep -f rpi-argonone | head -n 1)
-    if ! [ -z "${pid}" ]; then
-         kill -9 "${pid}"
+    local action pid pids attempts running
+    pids=$(pgrep -f '/usr/bin/rpi-argonone start$')
+    for pid in $pids; do
+        kill -TERM "$pid" 2>/dev/null
+    done
+    for ((attempts=0; attempts<100; attempts++)); do
+        running=0
+        for pid in $pids; do
+            kill -0 "$pid" 2>/dev/null && running=1
+        done
+        [ "$running" -eq 0 ] && break
+        sleep 0.05
+    done
+    if [ "$running" -ne 0 ]; then
+        echo "Argon ONE daemon did not stop" >&2
+        return 1
     fi
 
+    [ -f /var/run/argonone.profile ] || return 0
     if [ -f /tmp/shutdown.please ]; then
-        # force a power shutdown from GPIO block
-        /usr/bin/rpi-argonone halt &
+        action=halt
     else
-        # only stop fan (keep power block on)
-        /usr/bin/rpi-argonone stop &
+        action=stop
     fi
+    /usr/bin/rpi-argonone "$action"
+    return $?
 }
 
 function argonone_config()

@@ -1,6 +1,7 @@
 [project]
 name = "batocera-launch-libretro"
 version = '44.0'
+license = 'LGPL-3.0-or-later'
 dependencies = [
     'batocera-common',
     'batocera-launch',
@@ -24,6 +25,7 @@ boom3 = 'batocera_launch_libretro.cores.boom3:Boom3'
 bsnes = 'batocera_launch_libretro.cores.bsnes:Bsnes'
 bsnes_hd = 'batocera_launch_libretro.cores.bsnes:Bsnes'
 cap32 = 'batocera_launch_libretro.cores.cap32:Cap32'
+colortvgame = 'batocera_launch_libretro.cores.colortvgame:ColorTVGame'
 desmume = 'batocera_launch_libretro.cores.desmume:Desmume'
 dice = 'batocera_launch_libretro.cores.dice:Dice'
 dolphin = 'batocera_launch_libretro.cores.dolphin:Dolphin'
@@ -112,6 +114,7 @@ vitaquake2 = 'batocera_launch_libretro.cores.vitaquake2:Vitaquake2'
 wasm4 = 'batocera_launch_libretro.ra_core:RACore'
 xrick = 'batocera_launch_libretro.cores.xrick:Xrick'
 yabasanshiro = 'batocera_launch_libretro.cores.yabasanshiro:YabaSanshiro'
+zesarpcw = 'batocera_launch_libretro.cores.zesarpcw:ZEsarPCW'
 
 [build-system]
 requires = ["hatchling"]

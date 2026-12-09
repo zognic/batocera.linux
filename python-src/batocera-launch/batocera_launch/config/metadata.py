@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import logging
@@ -25,6 +45,7 @@ _ARCADE_SYSTEMS: Final = {
     'neogeo',
     'triforce',
     'hypseus-singe',
+    'model1',
     'model2',
     'model3',
     'hikaru',
@@ -33,6 +54,19 @@ _ARCADE_SYSTEMS: Final = {
     'namco2x6',
     'namco22',
     'chihiro',
+    'rawthrills',
+    'zn1',
+    'zn2',
+    'namco11',
+    'namco12',
+    'taitofx1',
+    'taitognet',
+    'tecmotps',
+    'konamigv',
+    'konamigq',
+    'namco10',
+    'konami573',
+    'konamitwinkle',
 }
 
 
@@ -52,10 +86,10 @@ def get_games_meta_data(db_xml: str | Path, system: str, game_id: ShortGameID, /
 
     _logger.info('looking for game metadata (%s, %s) in %s', system, game_id, db_xml)
 
-    target_system = 'arcade' if system in _ARCADE_SYSTEMS else system
+    target_systems = {'arcade', system} if system in _ARCADE_SYSTEMS else {system}
 
     for system_element in root.iterfind('./system[@id]'):
-        if target_system not in system_element.attrib['id'].split(','):
+        if not target_systems.intersection(system_element.attrib['id'].split(',')):
             continue
 
         # search the game named default

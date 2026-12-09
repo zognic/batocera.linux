@@ -1,11 +1,34 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from .key_value_config import KeyValueConfig
 from .paths import BATOCERA_CONF, SYSCONFIG
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 _DEVICETREE_MODEL: Final = Path('/sys/firmware/devicetree/base/model')
 _DMI_PRODUCT_NAME: Final = Path('/sys/devices/virtual/dmi/id/product_name')
@@ -46,6 +69,16 @@ def _board_sysconfig() -> Path | None:
     board_conf = SYSCONFIG.with_name(f'{SYSCONFIG.name}.{model}')
 
     return board_conf if board_conf.is_file() else None
+
+
+def settings_sections(system: str, rom: Path, /) -> Iterator[str]:
+    # sanitize rule by EmulationStation
+    # see FileData::getConfigurationName() on batocera-emulationstation
+    settings_name = rom.name.replace('=', '').replace('#', '')
+
+    yield f'{system}["{settings_name}"]'  # game-specific
+    yield f'{system}.folder["{rom.parent}"]'  # folder-specific
+    yield system
 
 
 def get_master_setting(key: str, /, *, user_config: KeyValueConfig | None = None) -> str | None:

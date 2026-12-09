@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import logging
@@ -124,6 +144,11 @@ def _azahar_lang_from_config(language: str | None) -> int:
 class Azahar(Emulator):
     needs_sdl_game_controller_config = True
 
+    @property
+    def supports_gamescope(self) -> bool:
+        # its windows go to both screens, gamescope shows a single window on one output
+        return False
+
     @cached_property
     def hotkeygen_context(self) -> HotkeysContext:
         return {
@@ -148,7 +173,7 @@ class Azahar(Emulator):
 
     @property
     def needs_mouse(self) -> bool:
-        return self.config.get_str('azahar_screen_layout') != '1-false'
+        return True
 
     async def configure_windows(self) -> None:
         # windows position is handled by coordonnates by the application (xorg) or the windows manager (wayland)
@@ -211,27 +236,31 @@ class Azahar(Emulator):
         azahar_config.set('UI', r'fullscreen\default', 'false')
 
         # Batocera - Defaults
-        azahar_config.set('UI', 'display_titlebar', 'false')
-        azahar_config.set('UI', r'display_titlebar\default', 'false')
-        azahar_config.set('UI', 'first_start', 'false')
-        azahar_config.set('UI', r'first_start\default', 'false')
-        azahar_config.set('UI', 'hide_mouse', 'true')
-        azahar_config.set('UI', r'hide_mouse\default', 'false')
+        azahar_config.set('UI', 'displayTitleBars', 'false')
+        azahar_config.set('UI', r'displayTitleBars\default', 'false')
+        azahar_config.set('UI', 'firstStart', 'false')
+        azahar_config.set('UI', r'firstStart\default', 'false')
+        azahar_config.set('UI', 'hideInactiveMouse', 'true')
+        azahar_config.set('UI', r'hideInactiveMouse\default', 'false')
         azahar_config.set('UI', 'confirmClose', 'false')
         azahar_config.set('UI', r'confirmClose\default', 'false')
         azahar_config.set('UI', 'enable_discord_presence', 'false')
         azahar_config.set('UI', r'enable_discord_presence\default', 'false')
 
         # Remove pop-up prompt on start
-        azahar_config.set('UI', 'callout_flags', '1')
-        azahar_config.set('UI', r'callout_flags\default', 'false')
-        # Close without confirmation
-        azahar_config.set('UI', 'confirm_before_closing', 'false')
-        azahar_config.set('UI', r'confirm_before_closing\default', 'false')
+        azahar_config.set('UI', 'calloutFlags', '1')
+        azahar_config.set('UI', r'calloutFlags\default', 'false')
+        # the first savestate load otherwise waits on a warning dialog
+        azahar_config.set('UI', 'saveStateWarning', 'false')
+        azahar_config.set('UI', r'saveStateWarning\default', 'false')
+        # unbound by default; the save state manager's quick slot keys
+        for action, keys in (('Quick%20Save', 'Ctrl+F1'), ('Quick%20Load', 'Ctrl+F2')):
+            azahar_config.set('UI', rf'Shortcuts\Main%20Window\{action}\KeySeq', keys)
+            azahar_config.set('UI', rf'Shortcuts\Main%20Window\{action}\KeySeq\default', 'false')
 
         # screenshots
-        azahar_config.set('UI', r'Paths\screenshot_path', str(SCREENSHOTS))
-        azahar_config.set('UI', r'Paths\screenshot_path\default', 'false')
+        azahar_config.set('UI', r'Paths\screenshotPath', str(SCREENSHOTS))
+        azahar_config.set('UI', r'Paths\screenshotPath\default', 'false')
 
         ## [MISCELLANEOUS]
         if not azahar_config.has_section('Miscellaneous'):

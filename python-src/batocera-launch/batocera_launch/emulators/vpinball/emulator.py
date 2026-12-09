@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import configparser
@@ -18,12 +38,12 @@ _logger = logging.getLogger(__name__)
 
 _PLUGINS_TO_ENABLE = (
     'Plugin.AltSound',
-    'Plugin.B2SLegacy',
+    'Plugin.B2S',
     'Plugin.DMDUtil',
     'Plugin.FlexDMD',
     'Plugin.PinMAME',
     'Plugin.PUP',
-    'Plugin.ScoreView',
+    'Plugin.Nixie',
     'Plugin.Serum',
     'Plugin.WMP',
     'Plugin.VNI',
@@ -41,6 +61,11 @@ async def _dmd_service_started() -> bool:
 @cached_dataclass
 class VPinball(Emulator):
     needs_sdl_game_controller_config = True
+
+    @property
+    def supports_gamescope(self) -> bool:
+        # the backglass and DMD windows go to other screens, gamescope shows a single window on one output
+        return False
 
     @cached_property
     def hotkeygen_context(self) -> HotkeysContext:
@@ -62,6 +87,7 @@ class VPinball(Emulator):
             'vpinball',
             find_screen(screens, 'primary' if playfield_screen == 0 else 'secondary'),
             find_screen(screens, 'primary' if backglass_screen == 0 else 'secondary'),
+            find_screen(screens, 'tertiary'),
         )
 
     async def configure(self) -> Command:

@@ -1,3 +1,4 @@
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: controlcenter\n"
@@ -13,34 +14,25 @@ msgstr ""
 "X-Generator: Poedit 3.9\n"
 
 msgid "10 sec"
-msgstr ""
+msgstr "10 sek"
 
 msgid "2 sec"
-msgstr ""
+msgstr "2 sek"
 
 msgid "5 sec"
-msgstr ""
+msgstr "5 sek"
 
-msgid "AC"
-msgstr "Extern ström"
+msgid "Achievements"
+msgstr ""
 
 msgid "Audio Output"
-msgstr ""
+msgstr "Ljudutgång"
 
 msgid "Audio Profile"
-msgstr ""
+msgstr "Ljudprofil"
 
 msgid "Audio Source"
 msgstr "Ljudkälla"
-
-msgid "Auto"
-msgstr ""
-
-msgid "BCC screen"
-msgstr ""
-
-msgid "Balanced"
-msgstr "Balanserad"
 
 msgid "Batocera"
 msgstr "Batocera"
@@ -48,14 +40,23 @@ msgstr "Batocera"
 msgid "Battery"
 msgstr "Batteri"
 
+msgid "Bluetooth"
+msgstr ""
+
 msgid "Bright +"
 msgstr "Ljus +"
 
 msgid "Bright -"
 msgstr "Ljus -"
 
-msgid "CPU Temp:"
+msgid "Brightness"
 msgstr ""
+
+msgid "CPU"
+msgstr ""
+
+msgid "CPU Temp:"
+msgstr "CPU-temperatur:"
 
 msgid "CPU:"
 msgstr "CPU:"
@@ -63,38 +64,89 @@ msgstr "CPU:"
 msgid "Cancel"
 msgstr "Avbryt"
 
+msgid "Capture"
+msgstr ""
+
 msgid "Close"
 msgstr "Nära"
 
 msgid "Confirm"
 msgstr "Bekräfta"
 
-msgid "Default"
-msgstr "Standard"
+msgid "Control center screen"
+msgstr ""
+
+msgid "Duration"
+msgstr ""
+
+msgid "FSR"
+msgstr ""
+
+msgid "Fan"
+msgstr ""
+
+msgid "Fan +"
+msgstr ""
+
+msgid "Fan -"
+msgstr ""
+
+msgid "Fill"
+msgstr ""
+
+msgid "Fit"
+msgstr ""
+
+msgid "Frame Rate Limit"
+msgstr ""
 
 msgid "Free data storage:"
 msgstr "Gratis lagring av data:"
 
+msgid "GPU"
+msgstr ""
+
 msgid "Game"
 msgstr "Spel"
+
+msgid "Gamescope"
+msgstr ""
 
 msgid "Gun"
 msgstr "Pistol"
 
-msgid "High (60fps)"
-msgstr "Hög (60 bilder per sekund)"
-
-msgid "High Perf"
-msgstr "Hög perfektion"
-
 msgid "Immediately (with Control Center)"
+msgstr "Omedelbart (med Kontrollcenter)"
+
+msgid "In-Game +"
+msgstr ""
+
+msgid "In-Game -"
+msgstr ""
+
+msgid "Integer"
+msgstr ""
+
+msgid "Keep Playing In Games"
+msgstr ""
+
+msgid "Kill emulator?"
 msgstr ""
 
 msgid "Kill it!"
 msgstr "Döda den!"
 
-msgid "Low (30fps)"
-msgstr "Låg (30 bilder per sekund)"
+msgid "Last clip"
+msgstr ""
+
+msgid "Last shot"
+msgstr ""
+
+msgid "Linear"
+msgstr ""
+
+msgid "Load state"
+msgstr ""
 
 msgid "Manual"
 msgstr "Manuell"
@@ -102,14 +154,47 @@ msgstr "Manuell"
 msgid "Map"
 msgstr "Karta"
 
+msgid "Memory"
+msgstr ""
+
 msgid "Microphone"
 msgstr "Mikrofon"
 
-msgid "Mid (30fps)"
-msgstr "Mellan (30 bilder per sekund)"
+msgid "Monitor"
+msgstr ""
+
+msgid "Mouse Pointer"
+msgstr ""
+
+msgid "Music"
+msgstr ""
+
+msgid "Music +"
+msgstr ""
+
+msgid "Music -"
+msgstr ""
+
+msgid "Music In Games"
+msgstr ""
+
+msgid "Music Visualiser"
+msgstr ""
+
+msgid "Music Volume"
+msgstr ""
 
 msgid "Mute Sound"
 msgstr "Stäng av ljudet"
+
+msgid "NIS"
+msgstr ""
+
+msgid "Nearest"
+msgstr ""
+
+msgid "Network"
+msgstr ""
 
 msgid "Network IP address:"
 msgstr "IP-adress för nätverk:"
@@ -120,23 +205,74 @@ msgstr "Nästa"
 msgid "No Audio"
 msgstr "Inget ljud"
 
+msgid "No game running"
+msgstr ""
+
 msgid "OFF"
 msgstr "AV"
 
 msgid "ON"
 msgstr "PÅ"
 
+msgid "On battery"
+msgstr ""
+
+msgid "On battery +"
+msgstr ""
+
+msgid "On battery -"
+msgstr ""
+
+msgid "On charger"
+msgstr ""
+
+msgid "On charger +"
+msgstr ""
+
+msgid "On charger -"
+msgstr ""
+
 msgid "Outputs"
+msgstr "Utgångar"
+
+msgid "Pause game"
+msgstr ""
+
+msgid "Performance"
+msgstr ""
+
+msgid "Pixel"
 msgstr ""
 
 msgid "Plane Mode"
 msgstr "Planläge"
 
+msgid "Plane mode"
+msgstr ""
+
+msgid "Platform Profile"
+msgstr ""
+
+msgid "Playlist"
+msgstr ""
+
 msgid "Power Mode"
 msgstr "Strömläge"
 
+msgid "Power Mode +"
+msgstr ""
+
+msgid "Power Mode -"
+msgstr ""
+
 msgid "Previous"
 msgstr "Föregående"
+
+msgid "Primary"
+msgstr ""
+
+msgid "Progress"
+msgstr ""
 
 msgid "Quality"
 msgstr "Kvalitet"
@@ -147,29 +283,65 @@ msgstr "Snabb åtkomst"
 msgid "Quit game"
 msgstr "Avsluta spelet"
 
-msgid "Record"
-msgstr "Skiva"
-
 msgid "Record All Screens"
 msgstr "Spela in alla skärmar"
 
-msgid "Recording in progress"
-msgstr "Pågående inspelning"
+msgid "Recording"
+msgstr ""
+
+msgid "Reset game"
+msgstr ""
 
 msgid "Resolution:"
 msgstr "Upplösning:"
 
-msgid "Saver"
-msgstr "Sparare"
+msgid "SGSR"
+msgstr ""
+
+msgid "Save States"
+msgstr ""
+
+msgid "Save for system"
+msgstr ""
+
+msgid "Save for this game"
+msgstr ""
+
+msgid "Save new state"
+msgstr ""
+
+msgid "Save state"
+msgstr ""
+
+msgid "Scaling"
+msgstr ""
 
 msgid "Screenshot"
+msgstr "Skärmbild"
+
+msgid "Secondary"
 msgstr ""
 
 msgid "Select"
 msgstr "Välj"
 
-msgid "Stuck emulator?"
-msgstr "Har emulatorn fastnat?"
+msgid "Sharpness"
+msgstr ""
+
+msgid "Sharpness +"
+msgstr ""
+
+msgid "Sharpness -"
+msgstr ""
+
+msgid "Source"
+msgstr ""
+
+msgid "Storage"
+msgstr ""
+
+msgid "Stretch"
+msgstr ""
 
 msgid "System"
 msgstr "System"
@@ -177,7 +349,22 @@ msgstr "System"
 msgid "System (Default)"
 msgstr "System (standard)"
 
+msgid "System + Mic"
+msgstr ""
+
+msgid "TDP"
+msgstr ""
+
+msgid "TDP +"
+msgstr ""
+
+msgid "TDP -"
+msgstr ""
+
 msgid "Take screenshot"
+msgstr "Ta skärmbild"
+
+msgid "Temperature"
 msgstr ""
 
 msgid "Toggle"
@@ -186,10 +373,10 @@ msgstr "Växla"
 msgid "Touch keyboard"
 msgstr "Tangentbord med pekskärm"
 
-msgid "Ultra (60fps)"
-msgstr "Ultra (60 bilder per sekund)"
+msgid "Up Next"
+msgstr ""
 
-msgid "Video Output"
+msgid "Upscale Filter"
 msgstr ""
 
 msgid "Vol +"
@@ -197,6 +384,57 @@ msgstr "Vol +"
 
 msgid "Vol -"
 msgstr "Vol -"
+
+msgid "Volume"
+msgstr ""
+
+msgid "Wi-Fi"
+msgstr ""
+
+#~ msgid "High (60fps)"
+#~ msgstr "Hög (60 bilder per sekund)"
+
+#~ msgid "Low (30fps)"
+#~ msgstr "Låg (30 bilder per sekund)"
+
+#~ msgid "Mid (30fps)"
+#~ msgstr "Mellan (30 bilder per sekund)"
+
+#~ msgid "Record"
+#~ msgstr "Skiva"
+
+#~ msgid "Recording in progress"
+#~ msgstr "Pågående inspelning"
+
+#~ msgid "Ultra (60fps)"
+#~ msgstr "Ultra (60 bilder per sekund)"
+
+#~ msgid "AC"
+#~ msgstr "Extern ström"
+
+#~ msgid "Balanced"
+#~ msgstr "Balanserad"
+
+#~ msgid "Default"
+#~ msgstr "Standard"
+
+#~ msgid "High Perf"
+#~ msgstr "Hög perfektion"
+
+#~ msgid "Saver"
+#~ msgstr "Sparare"
+
+#~ msgid "Auto"
+#~ msgstr "Automatiskt"
+
+#~ msgid "BCC screen"
+#~ msgstr "BCC-skärm"
+
+#~ msgid "Stuck emulator?"
+#~ msgstr "Har emulatorn fastnat?"
+
+#~ msgid "Video Output"
+#~ msgstr "Videoutgång"
 
 #~ msgid "Temp:"
 #~ msgstr "Temp:"

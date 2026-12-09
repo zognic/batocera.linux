@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import logging
@@ -80,6 +100,7 @@ class XeniaEdge(Emulator):
 
         guest_refresh = self.config.get_str('xenia_edge_guest_refresh_rate', '60hz')
         vsync_enabled = self.config.get_bool('xenia_edge_vsync', True)
+        scale_x, _, scale_y = self.config.get_str('xenia_edge_resolution_scale', '1').partition('x')
 
         config.update(
             APU={'apu': self.config.get_str('xenia_edge_apu', 'alsa')},
@@ -116,19 +137,23 @@ class XeniaEdge(Emulator):
             GPU={
                 'gpu': 'vulkan',
                 'framerate_limit': self.config.get_int('xenia_edge_vsync_fps', 0),
-                'texture_cache_memory_limit_hard': self.config.get_int('xenia_edge_limit_hard', 768),
-                'texture_cache_memory_limit_render_to_texture': self.config.get_int(
-                    'xenia_edge_limit_render_to_texture', 24
-                ),
-                'texture_cache_memory_limit_soft': self.config.get_int('xenia_edge_limit_soft', 384),
-                'texture_cache_memory_limit_soft_lifetime': self.config.get_int('xenia_edge_limit_soft_lifetime', 30),
+                'Debug': {
+                    **config.get('GPU', {}).get('Debug', {}),
+                    'texture_cache_memory_limit_hard': self.config.get_int('xenia_edge_limit_hard', 768),
+                    'texture_cache_memory_limit_render_to_texture': self.config.get_int(
+                        'xenia_edge_limit_render_to_texture', 24
+                    ),
+                    'texture_cache_memory_limit_soft': self.config.get_int('xenia_edge_limit_soft', 384),
+                    'texture_cache_memory_limit_soft_lifetime': self.config.get_int(
+                        'xenia_edge_limit_soft_lifetime', 30
+                    ),
+                },
                 'render_target_path': self.config.get_str('xenia_edge_render_target_path', 'performance'),
                 'occlusion_query': self.config.get_str('xenia_edge_occlusion_query', 'fast'),
                 'precise_interpolation': self.config.get_bool('xenia_edge_precise_interpolation', True),
                 'async_shader_compilation': self.config.get_bool('xenia_edge_async_shader_compilation', True),
-                # true upscaling, same factor on both axes
-                'draw_resolution_scale_x': self.config.get_int('xenia_edge_resolution_scale', 1),
-                'draw_resolution_scale_y': self.config.get_int('xenia_edge_resolution_scale', 1),
+                'draw_resolution_scale_x': int(scale_x),
+                'draw_resolution_scale_y': int(scale_y or scale_x),
                 'guest_display_refresh_cap': guest_refresh != 'uncapped',
             },
             HID={
@@ -143,8 +168,6 @@ class XeniaEdge(Emulator):
                 'storage_root': str(self.config_dir),
                 'content_root': str(_XBOX360_SAVES),
                 'cache_root': str(xenia_cache),
-                'mount_scratch': True,
-                'mount_cache': self.config.get_bool('xenia_edge_cache', True),
             },
             UI={
                 'guide_button': False,
@@ -160,6 +183,8 @@ class XeniaEdge(Emulator):
             toml.dump(config, f)
 
         args: list[str | Path] = [_XENIA_EDGE_BIN]
+        pads = max(len(self.controllers), 1)
+        args.extend(f'--logged_profile_slot_{slot}_xuid=' for slot in range(pads, 4))
         if not configure_emulator(rom):
             args.append(rom)
 

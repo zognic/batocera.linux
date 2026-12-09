@@ -20,10 +20,10 @@ determine_boot_part() {
 
 determine_default_share_part() {
     BOOTPART=$(determine_boot_part)
-    XBOOT=$(echo "${BOOTPART}" | sed -e s+'^.*\([0-9]\)$'+'\1'+)
+    XBOOT=$(echo "${BOOTPART}" | sed -e s+'^.*[^0-9]\([0-9][0-9]*\)$'+'\1'+)
 
     # check that it is a number
-    if ! echo "${XBOOT}" | grep -qE '^[0-9]$'
+    if ! echo "${XBOOT}" | grep -qE '^[0-9]+$'
     then
 	return 1
     fi
@@ -34,10 +34,10 @@ determine_default_share_part() {
 
 determine_default_share_part_num() {
     BOOTPART=$(determine_boot_part)
-    XBOOT=$(echo "${BOOTPART}" | sed -e s+'^.*\([0-9]\)$'+'\1'+)
+    XBOOT=$(echo "${BOOTPART}" | sed -e s+'^.*[^0-9]\([0-9][0-9]*\)$'+'\1'+)
 
     # check that it is a number
-    if ! echo "${XBOOT}" | grep -qE '^[0-9]$'
+    if ! echo "${XBOOT}" | grep -qE '^[0-9]+$'
     then
 	return 1
     fi
@@ -61,6 +61,14 @@ determine_part_prefix() {
 	return 0
     fi
     echo "$1" | sed -e s+'[0-9]$'++
+}
+
+# disks holding Android partitions, i.e. a handheld's internal storage
+determine_android_disks() {
+    for DISK in $(lsblk -dnpo NAME)
+    do
+	lsblk -no PARTLABEL "${DISK}" | grep -qE '^(abl|frp|persist|super|vbmeta|xbl)(_[ab])?$' && echo "${DISK}"
+    done
 }
 
 determine_previous_part() {
@@ -104,13 +112,18 @@ case "${PARTNAME}" in
 	determine_previous_part "$2"
 	;;
 
+    "android_disks")
+	determine_android_disks
+	;;
+
     *)
-	echo "${0} <boot|share_internal|prefix x|previous x>" >&2
+	echo "${0} <boot|share_internal|prefix x|previous x|android_disks>" >&2
 	echo "  boot: the batocera.linux boot partition" >&2
 	echo "  share_internal: the batocera.linux share internal partition " >&2
 	echo "  share: the batocera.linux share partition " >&2
 	echo "  prefix x: the disk of the partition x (without the partition number)" >&2
 	echo "  previous x: the partition before x on the same disk" >&2
+	echo "  android_disks: the disks holding Android partitions" >&2
 	exit 1
     ;;
 esac

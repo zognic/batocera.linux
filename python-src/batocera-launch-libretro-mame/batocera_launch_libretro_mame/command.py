@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import logging
@@ -309,9 +329,9 @@ class MAMECommand(MAMEBase):
         # By default, will ignore standalone MAME's art paths.
         if self.config.core != 'same_cdi':
             if self.config.get_bool('sharemameart', True):
-                art_path = f'/var/run/mame_artwork/;{MAME_BIN_DIR / "artwork"};{BIOS / "lr-mame" / "artwork"};{self.bios_dir / "artwork"};{USER_DECORATIONS}'
+                art_path = f'{MAME_BIN_DIR / "artwork"};{BIOS / "lr-mame" / "artwork"};{self.bios_dir / "artwork"};{USER_DECORATIONS}'
             else:
-                art_path = f'/var/run/mame_artwork/;{MAME_BIN_DIR / "artwork"};{BIOS / "lr-mame" / "artwork"}'
+                art_path = f'{MAME_BIN_DIR / "artwork"};{BIOS / "lr-mame" / "artwork"}'
             if self.system != 'ti99':
                 command_line.extend(['-artpath', _quote(art_path)])
 

@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
@@ -15,15 +35,28 @@ if TYPE_CHECKING:
 class ParallelN64(N64ControllerRemapMixin, RACore):
     n64_controller_option: ClassVar = 'parallel-n64'
 
+    @property
+    def gfx_plugin(self) -> str:
+        return self.config.get_str('parallel-n64-gfxplugin') or (
+            'parallel' if self.config.get('gfxbackend') == 'vulkan' else 'gliden64'
+        )
+
+    def force_gfx_backend(self, default_gfx_backend: str, /) -> str | None:
+        # GLideN64 makes RetroArch switch to glcore, which draws black with a glslp shader
+        if default_gfx_backend == 'gl' and self.gfx_plugin == 'gliden64':
+            return 'glcore'
+        # the core switches RetroArch to vulkan for this plugin
+        if self.gfx_plugin == 'parallel':
+            return 'vulkan'
+
+        return super().force_gfx_backend(default_gfx_backend)
+
     def set_core_options(self, core_options: LibretroConfig, /) -> None:
         core_options.set('parallel-n64-64dd-hardware', 'disabled')
         core_options.set('parallel-n64-boot-device', 'Default')
 
         # Graphics Plugin
-        core_options.set_from_config(
-            'parallel-n64-gfxplugin',
-            default='parallel' if self.config.get('gfxbackend') == 'vulkan' else 'gliden64',
-        )
+        core_options.set('parallel-n64-gfxplugin', self.gfx_plugin)
 
         # Video Resolution
         core_options.set_from_config('parallel-n64-screensize', default='320x240')

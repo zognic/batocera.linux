@@ -35,11 +35,6 @@ case "$1" in
         for i in $bluetoothstack
         do
             case $i in
-                kvim4)
-                    /usr/bin/hciattach -s 115200 /dev/ttyS1 bcm43xx 2000000
-                    sleep 3 # Give hciattach a few seconds to finish attaching firmware
-                    /usr/bin/hciconfig hci0 up
-                ;;
                 rfkreset)
                     echo 0 > /sys/class/rfkill/rfkill0/state
                     sleep 1
@@ -72,11 +67,6 @@ case "$1" in
                     /usr/bin/hciattach_opi -n -s 1500000 /dev/ttyBT0 sprd >/dev/null 2>&1 & # specific for certain orangepi boards
                     sleep 2
                 ;;
-                bcm4345c5)
-                    /usr/bin/brcm_patchram_plus --enable_hci --no2bytes --tosleep 200000 \
-                        --baudrate 1500000 --patchram /lib/firmware/BCM4345C5.hcd /dev/ttyAS1 >/dev/null 2>&1 &
-                    sleep 2
-                ;;
                 bcm4345c0)
                     if [ "${BOARD}" = "radxa-zero-3w" ]; then
                         # it's actually an aic8800 chipset
@@ -93,18 +83,14 @@ case "$1" in
                         fi
                     fi
                 ;;
-                syn43711a0)
-                    if [ "${BOARD}" = "orangepi-5-ultra" ] || [ "${BOARD}" = "orangepi-5-max" ]; then
-                        rfkill unblock all
-                        brcm_patchram_plus --enable_hci --no2bytes --use_baudrate_for_download --tosleep 200000 \
-                            --baudrate 1500000 --patchram /lib/firmware/SYN43711A0.hcd /dev/ttyS7 >/dev/null 2>&1 &
-                        sleep 2
-                    fi
-                ;;
                 aic8800)
                     if [ "${BOARD}" = "coolpi-4b" ]; then
                         rfkill unblock all
-                        /usr/bin/hciattach -n /dev/ttyS1 any 1500000 >/dev/null 2>&1 &
+                        /usr/bin/hciattach -n /dev/ttyS9 any 1500000 >/dev/null 2>&1 &
+                        sleep 2
+                    elif [ "${BOARD}" = "radxa-cubie-a5e" ] || [ "${BOARD}" = "avaota-a1" ]; then
+                        rfkill unblock all
+                        /usr/bin/hciattach -n /dev/ttyS1 any 1500000 flow nosleep >/dev/null 2>&1 &
                         sleep 2
                     fi
                 ;;

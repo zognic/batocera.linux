@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import shutil
@@ -7,7 +27,7 @@ from typing import Final
 
 from batocera_common.dataclasses import cached_dataclass, cached_property
 from batocera_common.key_value_config import KeyValueConfig
-from batocera_common.paths import CONFIGS, HOME
+from batocera_common.paths import HOME
 from batocera_launch import BatoceraException, Command, Emulator, HotkeysContext
 
 # moonlight is split across two upstream clients that batocera may ship: moonlight-qt
@@ -50,7 +70,6 @@ class Moonlight(Emulator):
         return Command(
             args,
             env={
-                'XDG_DATA_DIRS': CONFIGS,
                 'SDL_JOYSTICK_HIDAPI': '0',
             },
         )
@@ -115,6 +134,9 @@ class Moonlight(Emulator):
 
         if codec := {'h264': 'H.264', 'h265': 'HEVC'}.get(self.config.get_str('moonlight_codec', '')):
             args.extend(['--video-codec', codec])
+
+        if self.config.get_str('moonlight_hdr'):
+            args.append('--hdr' if self.config.get_bool('moonlight_hdr') else '--no-hdr')
 
         if audio := {'5.1': '5.1-surround', '7.1': '7.1-surround'}.get(self.config.get_str('moonlight_surround', '')):
             args.extend(['--audio-config', audio])

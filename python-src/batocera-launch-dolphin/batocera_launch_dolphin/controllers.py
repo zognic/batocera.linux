@@ -1,9 +1,30 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import ast
 import logging
 import re
-from typing import TYPE_CHECKING
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Self
 
 from batocera_common.configparser import CaseSensitiveConfigParser
 from batocera_launch import BatoceraException
@@ -15,7 +36,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
-    from batocera_launch import Controller, Controllers, DeviceInfoMapping, Emulator, Guns
+    from batocera_launch import Controller, Controllers, DeviceInfoMapping, Emulator, Guns, Input
 
 _logger = logging.getLogger(__name__)
 
@@ -306,7 +327,6 @@ def generate_controller_config_triforce(
         'y': 'Buttons/Y',
         'x': 'Buttons/X',
         'pagedown': 'Buttons/Z',
-        'pageup': 'Triforce/Service',
         'select': 'Triforce/Coin',
         'start': 'Buttons/Start',
         'l2': 'Triggers/L',
@@ -336,6 +356,10 @@ def generate_controller_config_triforce(
         'r2': 'pagedown',
     }
 
+    if emulator.config.get_bool('dolphin_service_buttons'):
+        triforce_mapping['l3'] = 'Triforce/Service'
+        triforce_mapping['r3'] = 'Triforce/Test'
+
     _read_per_rom_overrides(rom, triforce_mapping)
 
     # Wheel mapping for Triforce arcade racing games.
@@ -355,6 +379,11 @@ def generate_controller_config_triforce(
         'pageup': 'Buttons/X',  # Paddle left
         'pagedown': 'Buttons/Y',  # Paddle right
     }
+
+    if emulator.config.get_bool('dolphin_service_buttons'):
+        wheel_triforce_mapping['l3'] = 'Triforce/Service'
+        wheel_triforce_mapping['r3'] = 'Triforce/Test'
+
     wheel_triforce_reverse_axes: dict[str | None, str] = {'Main Stick/Left': 'Main Stick/Right'}
     wheel_triforce_extra_options: dict[str, str] = {'Main Stick/Dead Zone': '0.'}
 
@@ -585,7 +614,7 @@ def generate_controller_config_any(
             f.write(f'Device = evdev/{nsamepad!s}/{pad.real_name.strip()}\n')
 
             if emulator.config.get_bool('use_pad_profiles'):
-                if not _generate_controller_config_any_from_profiles(f, pad, emulator, extra_options or {}):
+                if not _generate_controller_config_any_from_profiles(f, pad, nsamepad, emulator, extra_options or {}):
                     _generate_controller_config_any_auto(
                         f,
                         pad,
@@ -647,6 +676,7 @@ def _generate_controller_config_wheel(f: SupportsWrite[str], pad: Controller, np
     }
 
     _logger.debug('configuring wheel for pad %s', pad.real_name)
+    axes = _PadAxes.for_pad(pad)
 
     f.write('Rumble/Motor = Constant\n')  # only Constant works on my wheel. maybe some other values could be good
     f.write('Rumble/Motor/Range = -100.\n')  # value must be negative, otherwise the center is in extremes
@@ -654,11 +684,9 @@ def _generate_controller_config_wheel(f: SupportsWrite[str], pad: Controller, np
 
     for name, inp in pad.inputs.items():
         if inp.name in wheel_mapping:
-            _write_key(f, wheel_mapping[inp.name], inp.type, inp.id, inp.value, pad.axis_count, reverse=False)
+            _write_key(f, wheel_mapping[inp.name], inp, axes, reverse=False)
             if inp.name == 'joystick1left' and 'joystick1right' in wheel_mapping:
-                _write_key(
-                    f, wheel_mapping['joystick1right'], inp.type, inp.id, inp.value, pad.axis_count, reverse=True
-                )
+                _write_key(f, wheel_mapping['joystick1right'], inp, axes, reverse=True)
         del name
 
 
@@ -701,20 +729,21 @@ def _generate_controller_config_any_auto(
                         current_mapping['joystick2left']
                     ]
 
+    axes = _PadAxes.for_pad(pad)
     for inp in pad.inputs.values():
         keyname = current_mapping.get(inp.name)
 
         # Write the configuration for this key
         if keyname is not None:
-            _write_key(f, keyname, inp.type, inp.id, inp.value, pad.axis_count, reverse=False)
+            _write_key(f, keyname, inp, axes, reverse=False)
             if 'Triggers' in keyname and inp.type == 'axis':
-                _write_key(f, f'{keyname}-Analog', inp.type, inp.id, inp.value, pad.axis_count, reverse=False)
+                _write_key(f, f'{keyname}-Analog', inp, axes, reverse=False)
             if 'Buttons/Z' in keyname and 'pageup' in pad.inputs:
                 gcz_ids = {'pageup': pad.inputs['pageup'].id, 'pagedown': pad.inputs['pagedown'].id}
-                _write_key(f, keyname, inp.type, inp.id, inp.value, pad.axis_count, reverse=False, gcz_ids=gcz_ids)
+                _write_key(f, keyname, inp, axes, reverse=False, gcz_ids=gcz_ids)
         # Write the 2nd part
         if inp.name in {'joystick1up', 'joystick1left', 'joystick2up', 'joystick2left'} and keyname is not None:
-            _write_key(f, any_reverse_axes[keyname], inp.type, inp.id, inp.value, pad.axis_count, reverse=True)
+            _write_key(f, any_reverse_axes[keyname], inp, axes, reverse=True)
         # DualShock Motion control
         if emulator.config.get_bool('dsmotion'):
             dev = f'evdev/{nsamepad!s}/{pad.real_name.strip()} Motion Sensors'
@@ -757,7 +786,12 @@ def _generate_controller_config_any_auto(
 
 
 def _generate_controller_config_any_from_profiles(
-    f: SupportsWrite[str], pad: Controller, emulator: Emulator, extra_options: Mapping[str, str], /
+    f: SupportsWrite[str],
+    pad: Controller,
+    nsamepad: int,
+    emulator: Emulator,
+    extra_options: Mapping[str, str],
+    /,
 ) -> bool:
     glob_path: Path | None = None
     if emulator.system == 'gamecube':
@@ -768,7 +802,10 @@ def _generate_controller_config_any_from_profiles(
     if glob_path is None:
         return False
 
-    for profile_file in glob_path.glob('*.ini'):
+    pad_name = pad.real_name.strip()
+    shared_profile: tuple[CaseSensitiveConfigParser, int] | None = None
+
+    for profile_file in sorted(glob_path.glob('*.ini')):
         try:
             _logger.debug('Looking profile : %s', profile_file)
             profile_config = CaseSensitiveConfigParser(interpolation=None)
@@ -776,34 +813,77 @@ def _generate_controller_config_any_from_profiles(
             profile_device = profile_config.get('Profile', 'Device')
             _logger.debug('Profile device : %s', profile_device)
 
-            device_vals = re.match('^([^/]*)/[0-9]*/(.*)$', profile_device)
-            if (
-                device_vals is not None
-                and device_vals.group(1) == 'evdev'
-                and device_vals.group(2).strip() == pad.real_name.strip()
-            ):
+            device_vals = re.match('^evdev/([0-9]+)/(.*)$', profile_device)
+            if device_vals is None or device_vals.group(2).strip() != pad_name:
+                continue
+
+            profile_index = int(device_vals.group(1))
+            if profile_index == nsamepad:
                 _logger.debug('Eligible profile device found')
-                # Profiles don't store Source, so without it Dolphin leaves Wiimotes 2-4 at None
-                for key, val in extra_options.items():
-                    if not profile_config.has_option('Profile', key):
-                        f.write(f'{key} = {val}\n')
-                for key, val in profile_config.items('Profile'):
-                    if key != 'Device':
-                        f.write(f'{key} = {val}\n')
+                _write_profile(f, profile_config, extra_options, None)
                 return True
+
+            if shared_profile is None:
+                shared_profile = (profile_config, profile_index)
         except Exception:
             _logger.exception('profile %s : FAILED', profile_file)
 
-    return False
+    if shared_profile is None:
+        return False
+
+    profile_config, profile_index = shared_profile
+    _logger.debug('Eligible profile device found for another pad of the same name')
+    # Bindings name their device, so point the saved pad's references (motion sensors too) at this one
+    device_ref = re.compile(f'evdev/{profile_index}/(?={re.escape(pad_name)})')
+    _write_profile(f, profile_config, extra_options, (device_ref, f'evdev/{nsamepad}/'))
+    return True
+
+
+def _write_profile(
+    f: SupportsWrite[str],
+    profile_config: CaseSensitiveConfigParser,
+    extra_options: Mapping[str, str],
+    device_ref: tuple[re.Pattern[str], str] | None,
+    /,
+) -> None:
+    # Profiles don't store Source, so without it Dolphin leaves Wiimotes 2-4 at None
+    for key, val in extra_options.items():
+        if not profile_config.has_option('Profile', key):
+            f.write(f'{key} = {val}\n')
+    for key, val in profile_config.items('Profile'):
+        if key != 'Device':
+            if device_ref is not None:
+                val = device_ref[0].sub(device_ref[1], val)
+            f.write(f'{key} = {val}\n')
+
+
+@dataclass(frozen=True, slots=True)
+class _PadAxes:
+    sdl_count: int
+    numbers: Mapping[int, int]
+
+    @classmethod
+    def for_pad(cls, pad: Controller, /) -> Self:
+        return cls(pad.axis_count, pad.get_evdev_axis_numbers() or {})
+
+    def axis(self, input: Input, /) -> int:
+        if input.code is None:
+            return int(input.id)
+        return self.numbers.get(int(input.code), int(input.id))
+
+    def hat(self, input: Input, /) -> int:
+        from evdev import ecodes
+
+        vertical = int(input.value in ('1', '4'))
+        code = ecodes.ABS_HAT0X + 2 * int(input.id) + vertical
+        return self.numbers.get(code, self.sdl_count + 2 * int(input.id) + vertical)
 
 
 def _write_key(
     f: SupportsWrite[str],
     keyname: str,
-    input_type: str,
-    input_id: str,
-    input_value: str,
-    input_global_id: int,
+    input: Input,
+    axes: _PadAxes,
     /,
     *,
     reverse: bool,
@@ -814,23 +894,20 @@ def _write_key(
     if hotkey_id is not None:
         f.write(f'`Button {hotkey_id}` & ')
     f.write('`')
-    if input_type == 'button':
+    if input.type == 'button':
         # Map L1 & R1 both to Z with OR operator
         if keyname == 'Buttons/Z' and gcz_ids is not None:
             f.write(f'Button {gcz_ids["pageup"]}`|`Button {gcz_ids["pagedown"]}')
         else:
-            f.write(f'Button {input_id}')
-    elif input_type == 'hat':
-        if input_value in ('1', '4'):  # up or down
-            f.write(f'Axis {int(input_global_id) + 1 + int(input_id) * 2}')
-        else:
-            f.write(f'Axis {int(input_global_id) + int(input_id) * 2}')
-        f.write('-' if input_value in ('1', '8') else '+')  # up or left
-    elif input_type == 'axis':
+            f.write(f'Button {input.id}')
+    elif input.type == 'hat':
+        f.write(f'Axis {axes.hat(input)}')
+        f.write('-' if input.value in ('1', '8') else '+')  # up or left
+    elif input.type == 'axis':
         # Ensure full values are used for analog triggers
         prefix = 'Full ' if keyname in {'Triggers/L-Analog', 'Triggers/R-Analog'} else ''
-        if (reverse and input_value == '-1') or (not reverse and input_value == '1'):
-            f.write(f'{prefix}Axis {input_id}+')
+        if (reverse and input.value == '-1') or (not reverse and input.value == '1'):
+            f.write(f'{prefix}Axis {axes.axis(input)}+')
         else:
-            f.write(f'{prefix}Axis {input_id}-')
+            f.write(f'{prefix}Axis {axes.axis(input)}-')
     f.write('`\n')

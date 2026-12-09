@@ -16,8 +16,8 @@
 # openjk
 #
 ################################################################################
-# Version: Commits on July 11, 2026
-OPENJK_VERSION = 1a6a643427aa347553e9073dac5570b33337c4d9
+# Version: Commits on Dec 1, 2026
+OPENJK_VERSION = e0d2d8ed1901bd274dfff43bfd8ec293e069714b
 OPENJK_SITE = https://github.com/JACoders/OpenJK
 OPENJK_SITE_METHOD = git
 OPENJK_SUPPORTS_IN_SOURCE_BUILD = NO
@@ -25,7 +25,7 @@ OPENJK_LICENSE = GPL-2.0 license
 OPENJK_LICENSE_FILE = LICENSE.txt
 OPENJK_EMULATOR_INFO = openjk.emulator.yml
 
-OPENJK_DEPENDENCIES += libjpeg-bato libpng sdl2 zlib
+OPENJK_DEPENDENCIES += jpeg libpng sdl2 zlib
 
 OPENJK_CONF_OPTS += -DCMAKE_BUILD_TYPE=Release
 OPENJK_CONF_OPTS += -DBUILD_SHARED_LIBS=OFF

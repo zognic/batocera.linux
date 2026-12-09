@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
@@ -18,7 +38,7 @@ if TYPE_CHECKING:
     from pyfakefs.fake_filesystem import FakeFilesystem
     from pytest_mock import MockerFixture
 
-pytestmark = pytest.mark.usefixtures('fs')
+pytestmark = pytest.mark.usefixtures('fake_fs')
 
 _MINIMAL_RC_XML = """\
 <?xml version='1.0' encoding='utf-8'?>
@@ -68,6 +88,14 @@ _RULE_SETS: dict[str, str] = {
   actions:
     - name: MoveToOutput
       output: secondary|primary
+- identifier: VPinballX_BGFX
+  title: Visual Pinball Score View
+  actions:
+    - name: MoveToOutput
+      output: tertiary
+      remove_if_missing: true
+    - name: FocusOutput
+      output: primary
 """,
     'plain_secondary': """\
 - identifier: plain-app
@@ -122,7 +150,7 @@ _RULE_SETS: dict[str, str] = {
 
 
 @pytest.fixture
-def rc_path(fs: FakeFilesystem) -> Path:
+def rc_path(fake_fs: FakeFilesystem) -> Path:
     path = Path('/userdata/system/.config/labwc/rc.xml')
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(_MINIMAL_RC_XML)
@@ -130,7 +158,7 @@ def rc_path(fs: FakeFilesystem) -> Path:
 
 
 @pytest.fixture
-def rules_dir(fs: FakeFilesystem) -> Path:
+def rules_dir(fake_fs: FakeFilesystem) -> Path:
     path = BATOCERA_SHARE_DIR / 'labwc'
     path.mkdir(parents=True, exist_ok=True)
 
@@ -275,7 +303,7 @@ class TestMain:
     def test_empty_rules_yaml_applies_no_window_rules(
         self,
         rc_path: Path,
-        fs: FakeFilesystem,
+        fake_fs: FakeFilesystem,
         run_main: Callable[..., None],
     ) -> None:
         path = BATOCERA_SHARE_DIR / 'labwc' / '_global.labwc-rules.yml'
@@ -361,6 +389,47 @@ class TestMain:
 
         assert _output_name(player) == 'HDMI-A-1'
         assert _output_name(backglass) == 'HDMI-A-2'
+
+    def test_vpinball_score_view_on_tertiary(
+        self,
+        rc_path: Path,
+        rules_dir: Path,
+        run_main: Callable[..., None],
+    ) -> None:
+        run_main(
+            '--config-path',
+            str(rc_path),
+            '--primary',
+            'DP-1',
+            '--secondary',
+            'DP-3',
+            '--tertiary',
+            'DP-2',
+            'vpinball',
+        )
+
+        saved = ET.parse(rc_path).getroot()
+        score_view = _find_rule(saved, identifier='VPinballX_BGFX', title='Visual Pinball Score View')
+
+        assert _output_name(score_view) == 'DP-2'
+        assert _focus_output_name(score_view) == 'DP-1'
+
+    def test_vpinball_score_view_move_removed_without_tertiary(
+        self,
+        rc_path: Path,
+        rules_dir: Path,
+        run_main: Callable[..., None],
+    ) -> None:
+        run_main(
+            '--config-path', str(rc_path), '--primary', 'DP-1', '--secondary', 'DP-3', '--tertiary', 'DP-2', 'vpinball'
+        )
+        run_main('--config-path', str(rc_path), '--primary', 'DP-1', '--secondary', 'DP-3', 'vpinball')
+
+        saved = ET.parse(rc_path).getroot()
+        score_view = _find_rule(saved, identifier='VPinballX_BGFX', title='Visual Pinball Score View')
+
+        assert _output_name(score_view) is None
+        assert _focus_output_name(score_view) == 'DP-1'
 
     def test_skips_move_when_secondary_empty_without_remove_if_missing(
         self,
@@ -631,6 +700,25 @@ class TestMain:
         saved = ET.parse(rc_path).getroot()
 
         assert _output_name(_find_rule(saved, identifier='azahar')) == 'HDMI-A-1'
+        reconfigure.assert_called_once_with()
+
+    def test_controlcenter_output_only(
+        self,
+        rc_path: Path,
+        rules_dir: Path,
+        run_main: Callable[..., None],
+        mocker: MockerFixture,
+    ) -> None:
+        reconfigure = mocker.patch('batocera_labwc.cli.LabWCConfig.reconfigure')
+
+        run_main('--config-path', str(rc_path), '--primary', 'HDMI-A-1', '--secondary', 'HDMI-A-2')
+        run_main('--config-path', str(rc_path), '--reconfigure', '--controlcenter', 'HDMI-A-1')
+
+        saved = ET.parse(rc_path).getroot()
+
+        assert _output_name(_find_rule(saved, identifier='es-controlcenter')) == 'HDMI-A-1'
+        assert _output_name(_find_rule(saved, identifier='emulationstation')) == 'HDMI-A-1'
+        assert _output_name(_find_rule(saved, identifier='batocera-backglass-window')) == 'HDMI-A-2'
         reconfigure.assert_called_once_with()
 
     def test_save_only_when_no_outputs_or_touchscreen(

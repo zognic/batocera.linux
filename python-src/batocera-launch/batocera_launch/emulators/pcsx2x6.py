@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import logging
@@ -14,10 +34,12 @@ from batocera_common.vulkan import get_vulkan_info
 from batocera_launch import (
     Command,
     Controllers,
+    DeviceInfoMapping,
     Emulator,
     Guns,
     HotkeysContext,
     SystemConfig,
+    get_device_info,
     guns_need_crosses,
 )
 from batocera_launch.paths import DATAINIT_DIR, configure_emulator
@@ -50,7 +72,7 @@ def _gfx_ratio_from_config(config: SystemConfig) -> str:
     ratio = config.get('pcsx2x6_ratio')
     if ratio == '16:9':
         return '16:9'
-    if ratio == 'full':
+    if ratio == 'Stretch':
         return 'Stretch'
     return '4:3'
 
@@ -75,13 +97,14 @@ class Pcsx2x6(Emulator):
         return {
             'name': 'pcsx2x6',
             'keys': {
-                'exit': ['KEY_LEFTALT', 'KEY_F4'],
+                'exit': 'KEY_F10',
                 'menu': 'KEY_ESC',
                 'pause': 'KEY_ESC',
                 'save_state': 'KEY_F1',
                 'restore_state': 'KEY_F3',
                 'previous_slot': ['KEY_LEFTSHIFT', 'KEY_F2'],
                 'next_slot': 'KEY_F2',
+                'coin': 'KEY_F12',
             },
         }
 
@@ -155,7 +178,7 @@ class Pcsx2x6(Emulator):
 
         # Config files
         _configure_reg(self.config_dir)
-        await _configure_ini(self.config_dir, self.config, self.rom, self.controllers, self.guns)
+        await _configure_ini(self.config_dir, self.config, self.rom, self.controllers, self.guns, self.wheels)
         _configure_audio(self.config_dir)
 
         if (dongle_source := self.rom_data_dongle_source) is not None and dongle_source.exists():
@@ -252,6 +275,7 @@ async def _configure_ini(
     rom: Path,
     controllers: Controllers,
     guns: Guns,
+    wheels: DeviceInfoMapping,
 ) -> None:
     config_file_name = config_directory / 'inis' / 'PCSX2.ini'
 
@@ -345,19 +369,15 @@ async def _configure_ini(
         )
         pcsx2x6_ini_config.set(
             'Achievements',
-            'PrimedIndicators',
+            'Overlays',
             config.get_bool('retroachievements.challenge_indicators', return_values=('true', 'false')),
         )
-        pcsx2x6_ini_config.set(
-            'Achievements',
-            'RichPresence',
-            config.get_bool('retroachievements.richpresence', return_values=('true', 'false')),
-        )
-        pcsx2x6_ini_config.set(
-            'Achievements',
-            'Leaderboards',
-            config.get_bool('retroachievements.leaderboards', return_values=('true', 'false')),
-        )
+        for key in ('LeaderboardNotifications', 'LBOverlays'):
+            pcsx2x6_ini_config.set(
+                'Achievements',
+                key,
+                config.get_bool('retroachievements.leaderboards', return_values=('true', 'false')),
+            )
         pcsx2x6_ini_config.set(
             'Achievements', 'EncoreMode', config.get_bool('retroachievements.encore', return_values=('true', 'false'))
         )
@@ -367,7 +387,6 @@ async def _configure_ini(
             config.get_bool('retroachievements.unofficial', return_values=('true', 'false')),
         )
     # set other settings
-    pcsx2x6_ini_config.set('Achievements', 'TestMode', 'false')
     pcsx2x6_ini_config.set('Achievements', 'Notifications', 'true')
     pcsx2x6_ini_config.set('Achievements', 'SoundEffects', 'true')
 
@@ -555,6 +574,7 @@ async def _configure_ini(
     pcsx2x6_ini_config.set('Hotkeys', 'ToggleSlowMotion', 'Keyboard/Shift & Keyboard/Backtab')
     pcsx2x6_ini_config.set('Hotkeys', 'ToggleTurbo', 'Keyboard/Tab')
     pcsx2x6_ini_config.set('Hotkeys', 'HoldTurbo', 'Keyboard/Period')
+    pcsx2x6_ini_config.set('Hotkeys', 'ShutdownVM', 'Keyboard/F10')
 
     # Clear old USB sections to prevent lingering device configuration values
     for usb_section in ('USB1', 'USB2'):
@@ -768,8 +788,16 @@ async def _configure_ini(
     for k, v in jvs_mappings.items():
         pcsx2x6_ini_config.set('JVS', k, v)
 
+    _add_binding(pcsx2x6_ini_config, 'JVS', 'Coin1', 'Keyboard/F12')
+
     if pad2 is not None:
         _add_binding(pcsx2x6_ini_config, 'JVS', 'Coin1', f'{p2_sdl}/Back')
+
+    wheel_paths = set(wheels) | {path for path, device in get_device_info().items() if device.is_wheel}
+    panel = next((pad for pad in controllers if pad.device_path not in wheel_paths), None)
+    if panel is not None and panel is not pad1:
+        _add_binding(pcsx2x6_ini_config, 'JVS', 'P1_Service', f'SDL-{panel.index}/LeftStick')
+        _add_binding(pcsx2x6_ini_config, 'JVS', 'ToggleTestMode', f'SDL-{panel.index}/RightStick')
 
     slots = _evdev_pointer_slots() if guns else {}
     crosshair = config.get_bool('pcsx2x6_crosshairs', guns_need_crosses(guns))

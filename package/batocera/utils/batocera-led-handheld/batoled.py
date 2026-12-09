@@ -14,6 +14,7 @@ Updated for LED Mode handling & Chroma - @dmanlfc
 Updated for better LED Mode handling for various devices - @dmanlfc
 Fix strobe effect when changing LED modes on SM8550 devices - @dmanlfc
 """
+import functools
 import glob
 import os
 import time
@@ -23,9 +24,12 @@ from batocera_common.paths import BATOCERA_CONF
 SYSCONFIGS = "/usr/share/batocera/sysconfigs/batocera.conf"
 
 DEBUG = 0            # set to 1 for debugging
-EFFECT_STEP = 60     # how many colors in the effect
+EFFECT_STEP = 60     # how many colours in the effect
 EFFECT_DURATION = 2  # how many seconds
+CHROMA_STEP     = 150  # how many colours in a chroma cycle
+CHROMA_DURATION = 15   # seconds for one chroma cycle
 PULSE_DURATION  = 1  # how many seconds
+BLINK_DURATION  = 1  # how many seconds
 DEFAULT_ES_COLOR = '255 0 165'
 
 BLOCK_FILE = '/var/run/led-handheld-block'
@@ -58,12 +62,11 @@ def batocera_model():
     # Anbernic RG Vita Pro check
     if glob.glob('/sys/class/leds/*::joystick-left'):
         return "rg_vita_pro"
-    # Anbernic RG CubeXX check
-    if os.path.exists('/proc/device-tree/compatible'):
-        with open('/proc/device-tree/compatible', 'r') as f:
-            comp = f.read()
-            if 'rgcubexx' in comp:
-                return "cubexx"
+    # Anbernic H700 RGB MCU: GPIO enable LED plus the MCU on uart5
+    if os.path.exists('/sys/class/leds/rgb:kbd_backlight/brightness') \
+            and not os.path.exists('/sys/class/leds/rgb:kbd_backlight/multi_intensity') \
+            and h700_led_serial():
+        return "cubexx"
     # Odin 1 Monochrome GPIO layout
     if os.path.exists('/sys/class/leds/left_joystick/brightness'):
         return "odin_mono"
@@ -112,19 +115,25 @@ def batocera_model():
 
 ####################
 # Get a value from batocera.conf
+# parsed again only when the file changes, the effects read the settings at every frame
+_conf_cache = {}
 def _conf_lookup(path, key):
     try:
-        with open(path) as f:
-            for line in f:
-                if not line.startswith(key+"="):
-                    continue
-                rest = line.split("=", 1)[1]
-                nocomment = rest.split("#", 1)[0].strip()
-                return(nocomment) # First one is enough
+        st = os.stat(path)
+        if path not in _conf_cache or _conf_cache[path][0] != (st.st_mtime_ns, st.st_size):
+            values = {}
+            with open(path) as f:
+                for line in f:
+                    k, sep, rest = line.partition("=")
+                    if sep and k not in values: # First one is enough
+                        values[k] = rest.split("#", 1)[0].strip()
+            _conf_cache[path] = ((st.st_mtime_ns, st.st_size), values)
+        return _conf_cache[path][1].get(key)
     except OSError:
         pass
     return None
 
+@functools.lru_cache(maxsize=None)
 def _board_model():
     # same normalisation as batocera-settings-get-master
     for path in ["/sys/firmware/devicetree/base/model", "/sys/devices/virtual/dmi/id/product_name"]:
@@ -164,6 +173,14 @@ def batoconf_color():
     if DEBUG:
         print (f"batocera.conf said led.colour = {r} {g} {b}")
     return [ r, g, b ]
+
+def batoconf_brightness():
+    # EmulationStation saves led.brightness as a percentage
+    try:
+        pct = float(batoconf("led.brightness"))
+    except (TypeError, ValueError):
+        return 255
+    return int((pct / 100.0) * 255) if pct <= 100 else int(pct)
 
 
 ####################
@@ -382,10 +399,16 @@ class rgvitaproled(object):
         return (str(b_conf), "100")
 
 ####################
-# Anbernic RG CubeXX LED Controller
+def h700_led_serial():
+    for tty in glob.glob('/sys/class/tty/ttyS*'):
+        if '/5001400.serial' in os.path.realpath(f'{tty}/device'):
+            return f'/dev/{os.path.basename(tty)}'
+    return None
+
+# Anbernic H700 (RG CubeXX, RG40XX H/V) LED Controller
 class cubexxled(object):
     def __init__(self):
-        self.serial_dev = '/dev/ttyS2'
+        self.serial_dev = h700_led_serial()
         self.gpio_path = '/sys/class/leds/rgb:kbd_backlight/brightness'
         self.max_val = 255
         self.current_color = "000000"
@@ -684,6 +707,8 @@ class dual_multiled(object):
                 self.colour_index = f.readline().split()
         except Exception:
             self.colour_index = ['red', 'green', 'blue']
+        # multi_intensity kept open, the effects write a frame every 0.1 s
+        self.intensity_fds = {}
 
     def _intensity(self, r, g, b):
         values = {'red': r, 'green': g, 'blue': b}
@@ -694,15 +719,24 @@ class dual_multiled(object):
         return values['red'], values['green'], values['blue']
 
     def _write_hardware(self, brightness, r, g, b):
-        color_str = self._intensity(r, g, b)
+        color_str = self._intensity(r, g, b).encode()
+        # each write updates the led chip, skip the brightness when unchanged (effect frames)
+        try:
+            fd = os.open(self.all_paths[0] + 'brightness', os.O_RDONLY)
+            current = os.read(fd, 16).strip().decode()
+            os.close(fd)
+        except Exception:
+            current = None
         for p in self.all_paths:
             try:
-                with open(p + 'brightness', 'w') as f:
-                    f.write(str(brightness))
-                with open(p + 'multi_intensity', 'w') as f:
-                    f.write(color_str)
+                if current != str(brightness):
+                    with open(p + 'brightness', 'w') as f:
+                        f.write(str(brightness))
+                if p not in self.intensity_fds:
+                    self.intensity_fds[p] = os.open(p + 'multi_intensity', os.O_WRONLY)
+                os.pwrite(self.intensity_fds[p], color_str, 0)
             except Exception:
-                pass
+                self.intensity_fds.pop(p, None) # opened again on the next write
 
     def set_color(self, rgb):
         if rgb == "OFF":
@@ -710,9 +744,7 @@ class dual_multiled(object):
             return
 
         # Fetch system brightness configuration
-        b_conf = batoconf("led.brightness")
-        if b_conf is None: 
-            b_conf = 255
+        b_conf = batoconf_brightness()
         
         if rgb == "ESCOLOR":
             r, g, b = batoconf_color()
@@ -733,7 +765,7 @@ class dual_multiled(object):
     def set_color_dec(self, rgb_str):
         try:
             r, g, b = [int(x) for x in rgb_str.split()]
-            b_conf = batoconf("led.brightness") or 255
+            b_conf = batoconf_brightness()
             self._write_hardware(b_conf, r, g, b)
         except Exception:
             pass
@@ -759,15 +791,7 @@ class dual_multiled(object):
             return "0 0 0"
 
     def rainbow_effect(self):
-        b_conf = batoconf("led.brightness")
-        if b_conf is None:
-            b_conf = 255
-        else:
-            try:
-                pct = float(b_conf)
-                b_conf = int((pct / 100.0) * 255) if pct <= 100 else int(pct)
-            except ValueError:
-                b_conf = 255
+        b_conf = batoconf_brightness()
 
         # Create a chasing color wheel using quadrant phase-shifting (Rainbow)
         for i in range(0, EFFECT_STEP):
@@ -806,24 +830,16 @@ class dual_multiled(object):
             self.set_color("ESCOLOR")
 
     def chroma_effect(self):
-        b_conf = batoconf("led.brightness")
-        if b_conf is None:
-            b_conf = 255
-        else:
-            try:
-                pct = float(b_conf)
-                b_conf = int((pct / 100.0) * 255) if pct <= 100 else int(pct)
-            except ValueError:
-                b_conf = 255
+        b_conf = batoconf_brightness()
 
         # Cycle all segments in unison through the spectrum (Chroma / Color Cycle) [3]
-        for i in range(0, EFFECT_STEP):
+        for i in range(0, CHROMA_STEP):
             if check_interrupt("chroma"):
                 break
-            o = getRainbowRGB(float(i/EFFECT_STEP))
+            o = getRainbowRGB(float(i/CHROMA_STEP))
             r, g, b = hex_to_dec(o[0:2]), hex_to_dec(o[2:4]), hex_to_dec(o[4:6])
             self._write_hardware(b_conf, r, g, b)
-            time.sleep((EFFECT_DURATION * 2) / EFFECT_STEP)
+            time.sleep(CHROMA_DURATION / CHROMA_STEP)
             
         current_mode = batoconf("led.mode")
         if current_mode not in ["rainbow", "chroma", "pulse"]:
@@ -896,9 +912,7 @@ class multiled(object):
             return
 
         # Get brightness from config
-        b_conf = batoconf("led.brightness")
-        if b_conf is None: 
-            b_conf = 255
+        b_conf = batoconf_brightness()
         
         if rgb == "ESCOLOR":
             r, g, b = batoconf_color()
@@ -919,7 +933,7 @@ class multiled(object):
     def set_color_dec(self, rgb_str):
         try:
             r, g, b = [int(x) for x in rgb_str.split()]
-            b_conf = batoconf("led.brightness") or 255
+            b_conf = batoconf_brightness()
             self._write_hardware(b_conf, r, g, b)
         except:
             pass
@@ -941,15 +955,7 @@ class multiled(object):
             return "0 0 0"
 
     def rainbow_effect(self):
-        b_conf = batoconf("led.brightness")
-        if b_conf is None:
-            b_conf = 255
-        else:
-            try:
-                pct = float(b_conf)
-                b_conf = int((pct / 100.0) * 255) if pct <= 100 else int(pct)
-            except ValueError:
-                b_conf = 255
+        b_conf = batoconf_brightness()
 
         # Sweeping colour wheel across all segments per ring (Rainbow)
         for i in range(0, EFFECT_STEP):
@@ -988,25 +994,17 @@ class multiled(object):
             self.set_color("ESCOLOR")
 
     def chroma_effect(self):
-        b_conf = batoconf("led.brightness")
-        if b_conf is None:
-            b_conf = 255
-        else:
-            try:
-                pct = float(b_conf)
-                b_conf = int((pct / 100.0) * 255) if pct <= 100 else int(pct)
-            except ValueError:
-                b_conf = 255
+        b_conf = batoconf_brightness()
 
         # Cycle all 18 segments in unison through the spectrum (Chroma)
-        for i in range(0, EFFECT_STEP):
+        for i in range(0, CHROMA_STEP):
             if check_interrupt("chroma"):
                 break
-            o = getRainbowRGB(float(i/EFFECT_STEP))
+            o = getRainbowRGB(float(i/CHROMA_STEP))
             r, g, b = hex_to_dec(o[0:2]), hex_to_dec(o[2:4]), hex_to_dec(o[4:6])
             self._write_hardware(b_conf, r, g, b)
             
-            time.sleep((EFFECT_DURATION * 2) / EFFECT_STEP)
+            time.sleep(CHROMA_DURATION / CHROMA_STEP)
             
         current_mode = batoconf("led.mode")
         if current_mode not in ["rainbow", "chroma", "pulse"]:
@@ -1457,12 +1455,12 @@ class rgbled(object):
             self.set_color("ESCOLOR")
 
     def chroma_effect(self):
-        for i in range (0, EFFECT_STEP):
+        for i in range (0, CHROMA_STEP):
             if check_interrupt("chroma"):
                 break
-            o = getRainbowRGB(float (i/EFFECT_STEP))
+            o = getRainbowRGB(float (i/CHROMA_STEP))
             self.set_color(o)
-            time.sleep((EFFECT_DURATION * 5) / EFFECT_STEP)
+            time.sleep(CHROMA_DURATION / CHROMA_STEP)
 
         current_mode = batoconf("led.mode")
         if current_mode not in ["rainbow", "chroma", "pulse"]:
@@ -1672,12 +1670,12 @@ class pwmled(object):
 
     def chroma_effect(self):
         prev = self.get_color()
-        for i in range (0, EFFECT_STEP):
+        for i in range (0, CHROMA_STEP):
             if check_interrupt("chroma"):
                 break
-            o = getRainbowRGB(float (i/EFFECT_STEP))
+            o = getRainbowRGB(float (i/CHROMA_STEP))
             self.set_color(o)
-            time.sleep(EFFECT_DURATION/EFFECT_STEP)
+            time.sleep(CHROMA_DURATION / CHROMA_STEP)
             
         current_mode = batoconf("led.mode")
         if current_mode not in ["rainbow", "chroma", "pulse"]:
@@ -1799,12 +1797,12 @@ class rg55g1led(object):
         return f'{self.r} {self.g} {self.b}'
 
     def chroma_effect(self):
-        for i in range (0, EFFECT_STEP):
+        for i in range (0, CHROMA_STEP):
             if check_interrupt("chroma"):
                 break
-            o = getRainbowRGB(float (i/EFFECT_STEP))
+            o = getRainbowRGB(float (i/CHROMA_STEP))
             self.set_color(o)
-            time.sleep(EFFECT_DURATION/EFFECT_STEP)
+            time.sleep(CHROMA_DURATION / CHROMA_STEP)
 
         current_mode = batoconf("led.mode")
         if current_mode not in ["rainbow", "chroma", "pulse"]:
@@ -1885,7 +1883,6 @@ class rgbledaddr(object):
         self.max_val = self._get_hw_max()
 
         self.rainbow_duration = 10.0
-        self.chroma_duration  = 15.0
         self.pulse_duration   = 6.0
 
     def _get_hw_max(self):
@@ -2011,14 +2008,14 @@ class rgbledaddr(object):
 
     def chroma_effect(self):
         # Cycle all quadrants in unison through the spectrum (Chroma)
-        for i in range(0, EFFECT_STEP):
+        for i in range(0, CHROMA_STEP):
             if check_interrupt("chroma"):
                 break
-            o_hex = getRainbowRGB(float(i/EFFECT_STEP))
+            o_hex = getRainbowRGB(float(i/CHROMA_STEP))
             r, g, b = hex_to_dec(o_hex[0:2]), hex_to_dec(o_hex[2:4]), hex_to_dec(o_hex[4:6])
             self._write_scaled(r, g, b)
             
-            time.sleep(self.chroma_duration / EFFECT_STEP)
+            time.sleep(CHROMA_DURATION / CHROMA_STEP)
             
         current_mode = batoconf("led.mode")
         if current_mode not in ["rainbow", "chroma", "pulse"]:
@@ -2134,6 +2131,17 @@ def getPulseRGB(num, step, rgb): # num = order from 0 to step
     nr, ng, nb = int(coeff*float(r)), int(coeff*float(g)), int(coeff*float(b))
     out = f'{nr:0>2X}{ng:0>2X}{nb:0>2X}'
     return (out)
+
+def getEffectRGB(effect): # PULSE_RRGGBB or BLINK_RRGGBB right now, None for anything else
+    name, _, rgb = effect.partition("_")
+    if len(rgb) != 6:
+        return None
+    if name == "BLINK":
+        return rgb if time.time() % BLINK_DURATION < BLINK_DURATION / 2 else "000000"
+    if name == "PULSE":
+        num = int(time.time() / (PULSE_DURATION * 2) * EFFECT_STEP) % EFFECT_STEP
+        return getPulseRGB(num, EFFECT_STEP, rgb)
+    return None
 
 ####################
 # if invoked as a command line: respond with supported Model, or None

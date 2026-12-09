@@ -4,7 +4,7 @@
 #
 ################################################################################
 
-AZAHAR_VERSION = 2126.1.2
+AZAHAR_VERSION = 2126.2
 AZAHAR_SITE = https://github.com/azahar-emu/azahar
 AZAHAR_SITE_METHOD = git
 AZAHAR_GIT_SUBMODULES = YES
@@ -27,7 +27,7 @@ AZAHAR_CONF_OPTS += -DENABLE_TESTS=OFF
 AZAHAR_CONF_OPTS += -DENABLE_ROOM=OFF
 AZAHAR_CONF_OPTS += -DCITRA_WARNINGS_AS_ERRORS=OFF
 AZAHAR_CONF_OPTS += -DENABLE_WEB_SERVICE=OFF
-AZAHAR_CONF_OPTS += -DUSE_DISCORD_PRESENCE=OFF
+AZAHAR_CONF_OPTS += -DENABLE_DISCORD_RPC=OFF
 AZAHAR_CONF_OPTS += -DENABLE_SOFTWARE_RENDERER=ON
 AZAHAR_CONF_OPTS += -DENABLE_OPENAL=ON
 AZAHAR_CONF_OPTS += -DUSE_SYSTEM_OPENAL=ON
@@ -76,6 +76,15 @@ define AZAHAR_EVMAPY
 endef
 
 AZAHAR_POST_INSTALL_TARGET_HOOKS = AZAHAR_EVMAPY
+
+# the git download has no .git: without these the revision is UNKNOWN and no savestate loads
+define AZAHAR_GIT_VERSION
+	$(BR2_GIT) -C $(AZAHAR_DL_DIR)/git rev-parse "refs/tags/$(AZAHAR_VERSION)^{commit}" \
+		> $(@D)/GIT-COMMIT
+	echo $(AZAHAR_VERSION) > $(@D)/GIT-TAG
+endef
+
+AZAHAR_POST_EXTRACT_HOOKS += AZAHAR_GIT_VERSION
 
 $(eval $(cmake-package))
 $(eval $(emulator-info-package))

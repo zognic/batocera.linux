@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import os
@@ -58,12 +78,12 @@ def pytest_configure(config: pytest.Config) -> None:
 
 
 @pytest.fixture
-def fs_modules_to_reload() -> list[ModuleType] | None:
+def fake_fs_modules_to_reload() -> list[ModuleType] | None:
     return
 
 
 @pytest.fixture
-def fs(fs_modules_to_reload: list[ModuleType] | None, mocker: MockerFixture) -> Iterator[FakeFilesystem]:
+def fake_fs(fake_fs_modules_to_reload: list[ModuleType] | None, mocker: MockerFixture) -> Iterator[FakeFilesystem]:
     environ = os.environ.copy()
 
     # delete these so our fake filesystem does not inherit the temporary directory
@@ -72,24 +92,25 @@ def fs(fs_modules_to_reload: list[ModuleType] | None, mocker: MockerFixture) -> 
     environ.pop('TMPDIR', None)
     environ.pop('TEMP', None)
 
-    with mocker.patch.dict('os.environ', environ, clear=True):
-        # batocera runs as root
-        helpers.set_uid(0)
+    mocker.patch.dict('os.environ', environ, clear=True)
 
-        with Patcher(
-            additional_skip_names=[
-                'syrupy.utils',
-                'syrupy.extensions.amber.serializer',
-                'syrupy.extensions.image',
-                'syrupy.extensions.single_file',
-            ],
-            modules_to_reload=fs_modules_to_reload,
-            allow_root_user=True,
-        ) as patcher:
-            patcher.fs.os = OSType.LINUX  # pyright: ignore
-            yield patcher.fs  # pyright: ignore
+    # batocera runs as root
+    helpers.set_uid(0)
 
-        helpers.reset_ids()
+    with Patcher(
+        additional_skip_names=[
+            'syrupy.utils',
+            'syrupy.extensions.amber.serializer',
+            'syrupy.extensions.image',
+            'syrupy.extensions.single_file',
+        ],
+        modules_to_reload=fake_fs_modules_to_reload,
+        allow_root_user=True,
+    ) as patcher:
+        patcher.fs.os = OSType.LINUX  # pyright: ignore
+        yield patcher.fs  # pyright: ignore
+
+    helpers.reset_ids()
 
 
 @pytest.fixture

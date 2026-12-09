@@ -1,6 +1,26 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, cast
 
 import toml
 
@@ -32,8 +52,21 @@ _MELONDS_MAPPING: Final = {
 }
 
 
+def _merge(target: dict[str, Any], source: dict[str, Any], /) -> None:
+    for key, value in source.items():
+        if isinstance(value, dict) and isinstance(target.get(key), dict):
+            _merge(target[key], cast('dict[str, Any]', value))
+        else:
+            target[key] = value
+
+
 @cached_dataclass
 class MelonDS(Emulator):
+    @property
+    def supports_gamescope(self) -> bool:
+        # its windows go to both screens, gamescope shows a single window on one output
+        return False
+
     @cached_property
     def hotkeygen_context(self) -> HotkeysContext:
         return {
@@ -228,8 +261,9 @@ class MelonDS(Emulator):
                         val = 258
                 base_config['Instance0']['Joystick'][option] = int(val)
 
-        # Update base_config with any existing values
-        config.update(base_config)
+        # merge so settings made in melonDS itself survive, the pad bindings are rewritten every launch
+        _merge(config, base_config)
+        config['Instance0']['Joystick'] = base_config['Instance0']['Joystick']
 
         with config_file.open('w') as fp:
             toml.dump(config, fp)
@@ -240,5 +274,8 @@ class MelonDS(Emulator):
             env={
                 'XDG_CONFIG_HOME': CONFIGS,
                 'XDG_DATA_HOME': SAVES,
+                # the Wayland GL path is compiled out due to crashes on Aarch64
+                # So labwc needs XWayland for an OpenGL context
+                'QT_QPA_PLATFORM': 'xcb',
             },
         )

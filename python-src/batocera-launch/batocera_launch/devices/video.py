@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import asyncio
@@ -189,14 +209,21 @@ async def get_screens(config: SystemConfig, /) -> list[ScreenInfo]:
     return infos
 
 
-def find_screen(screens: Sequence[ScreenInfo], output: Literal['primary', 'secondary'], /) -> ScreenInfo | None:
+def find_screen(
+    screens: Sequence[ScreenInfo], output: Literal['primary', 'secondary', 'tertiary'], /
+) -> ScreenInfo | None:
+    if output == 'tertiary':
+        return screens[2] if len(screens) > 2 else None
+
     if output == 'secondary':
         return screens[1] if len(screens) > 1 else None
 
     return screens[0]
 
 
-async def configure_windows(rule_set: str, primary: ScreenInfo | None, secondary: ScreenInfo | None, /) -> None:
+async def configure_windows(
+    rule_set: str, primary: ScreenInfo | None, secondary: ScreenInfo | None, tertiary: ScreenInfo | None = None, /
+) -> None:
     try:
         await run(
             'batocera-resolution',
@@ -205,6 +232,8 @@ async def configure_windows(rule_set: str, primary: ScreenInfo | None, secondary
             '' if primary is None else primary.name,
             '--secondary',
             '' if secondary is None else secondary.name,
+            '--tertiary',
+            '' if tertiary is None else tertiary.name,
             rule_set,
             check=True,
         )
@@ -249,7 +278,9 @@ def gl_info() -> GLInfo:
 
             for line in output.splitlines():
                 if match := _OPENGL_VENDOR_RE.match(line):
-                    vendor = match.group('vendor').strip().casefold()
+                    gl_vendor = match.group('vendor').strip().casefold()
+                    # 'NVIDIA Corporation', 'AMD', 'Intel': keep the short names callers compare against
+                    vendor = next((name for name in _PCI_GPU_VENDORS.values() if name in gl_vendor), gl_vendor)
                 if match := _OPENGL_VERSION_RE.match(line):
                     version = float(match.group('version').strip())
         except Exception:

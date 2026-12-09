@@ -3,7 +3,6 @@ default:
     # menu retroarch
     retroarch.audio_latency:   64
     retroarch.video_hard_sync: 0
-    retroarch.audio_driver: alsathread
 dreamcast:
   options:
     # menu retroarch
@@ -27,3 +26,43 @@ n64:
 flash:
   emulator: lightspark
   core:     lightspark
+cdi:
+  emulator: mame
+  core:     mame
+# ArcadeDuck is not built here
+zn1:
+  emulator: libretro
+  core:     mame
+zn2:
+  emulator: libretro
+  core:     mame
+namco11:
+  emulator: libretro
+  core:     mame
+namco12:
+  emulator: libretro
+  core:     mame
+taitofx1:
+  emulator: libretro
+  core:     mame
+taitognet:
+  emulator: libretro
+  core:     mame
+tecmotps:
+  emulator: libretro
+  core:     mame
+konamigv:
+  emulator: libretro
+  core:     mame
+konamigq:
+  emulator: libretro
+  core:     mame
+namco10:
+  emulator: libretro
+  core:     mame
+konami573:
+  emulator: libretro
+  core:     mame
+konamitwinkle:
+  emulator: libretro
+  core:     mame

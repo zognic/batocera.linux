@@ -28,6 +28,11 @@ from .devices.gun import (
     precalibrate_reicast_guns as precalibrate_reicast_guns,
 )
 from .devices.input import Input as Input, InputDict as InputDict, InputMapping as InputMapping
+from .devices.trackballspinner import (
+    TrackballSpinner as TrackballSpinner,
+    TrackballSpinnerList as TrackballSpinnerList,
+    TrackballSpinners as TrackballSpinners,
+)
 from .devices.video import (
     configure_windows as configure_windows,
     find_screen as find_screen,
@@ -55,6 +60,7 @@ from .exceptions import (
 from .parallel_startup_task_mixin import ParallelStartupTaskMixin as ParallelStartupTaskMixin
 from .plugin_manager import HookContext as HookContext, Plugin as Plugin
 from .rom import Rom as Rom, ShortGameID as ShortGameID
+from .savestates.manager import state_manager as state_manager
 from .special_decorations_mixin import SpecialDecorationsMixin as SpecialDecorationsMixin
 from .types import (
     BezelFiles as BezelFiles,

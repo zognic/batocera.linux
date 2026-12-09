@@ -3,7 +3,6 @@ default:
     video_threaded: true
     smooth: false
     retroarch.menu_driver: xmb
-    retroarch.audio_driver: alsathread
 
 gp32:
   emulator: libretro
@@ -62,3 +61,43 @@ flash:
 n64:
   options:
     hud_support:        false
+cdi:
+  emulator: mame
+  core:     mame
+# ArcadeDuck is not built here
+zn1:
+  emulator: libretro
+  core:     mame
+zn2:
+  emulator: libretro
+  core:     mame
+namco11:
+  emulator: libretro
+  core:     mame
+namco12:
+  emulator: libretro
+  core:     mame
+taitofx1:
+  emulator: libretro
+  core:     mame
+taitognet:
+  emulator: libretro
+  core:     mame
+tecmotps:
+  emulator: libretro
+  core:     mame
+konamigv:
+  emulator: libretro
+  core:     mame
+konamigq:
+  emulator: libretro
+  core:     mame
+namco10:
+  emulator: libretro
+  core:     mame
+konami573:
+  emulator: libretro
+  core:     mame
+konamitwinkle:
+  emulator: libretro
+  core:     mame

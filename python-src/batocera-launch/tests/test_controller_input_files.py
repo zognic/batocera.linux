@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
@@ -38,7 +58,7 @@ def _player() -> PlayerArguments:
     )
 
 
-def test_uses_the_configs_es_resolved_without_reading_es_input(fs: FakeFilesystem, mocker: MockerFixture) -> None:
+def test_uses_the_configs_es_resolved_without_reading_es_input(fake_fs: FakeFilesystem, mocker: MockerFixture) -> None:
     _write(ES_PLAYERS_INPUT, _input_list('7'))
     _write(SYSTEM_ES_DIR / 'es_input.cfg', _input_list('0'))
     parse = mocker.spy(ET, 'parse')
@@ -49,7 +69,7 @@ def test_uses_the_configs_es_resolved_without_reading_es_input(fs: FakeFilesyste
     assert [str(call.args[0]) for call in parse.call_args_list] == [str(ES_PLAYERS_INPUT)]
 
 
-def test_falls_back_to_es_input_without_the_players_file(fs: FakeFilesystem) -> None:
+def test_falls_back_to_es_input_without_the_players_file(fake_fs: FakeFilesystem) -> None:
     _write(SYSTEM_ES_DIR / 'es_input.cfg', _input_list('0'))
 
     (controller,) = Controller.load_for_players([_player()])

@@ -53,6 +53,31 @@ do_start () {
     echo "${DAEMON} Done."
 }
 
+connector_rotation () {
+    local rotation=""
+
+    # Check connector-specific settings
+    if [ -n "$1" ]; then
+        if [ -f "${BOOT_CONF}" ]; then
+            rotation=$(/usr/bin/batocera-settings-get -f "${BOOT_CONF}" "display.rotate.$1")
+        fi
+        if [ -z "${rotation}" ] && [ -f "${MODEL_CONF}" ]; then
+            rotation=$(grep -iE "^display\.rotate\.$1=" "${MODEL_CONF}" | head -1 | cut -d'=' -f2)
+        fi
+    fi
+
+    # Fall back to generic global settings
+    if [ -z "${rotation}" ]; then
+        if [ -f "${BOOT_CONF}" ]; then
+            rotation=$(/usr/bin/batocera-settings-get -f "${BOOT_CONF}" "display.rotate")
+        fi
+        if [ -z "${rotation}" ] && [ -f "${MODEL_CONF}" ]; then
+            rotation=$(grep -iE '^display\.rotate=' "${MODEL_CONF}" | head -1 | cut -d'=' -f2)
+        fi
+    fi
+    echo "${rotation}" | tr -d '[:space:]'
+}
+
 draw_logo () {
     # Default image
     image="/usr/share/batocera/splash/boot-logo.png"
@@ -62,35 +87,40 @@ draw_logo () {
     WIDTH=""
     HEIGHT=""
 
-    # Detect active DRM connector type (batocera-drminfo returns "EDP", "DSI", "HDMIA", etc.)
-    effectiveDrmOutput=$(for GPU in /dev/dri/card*; do batocera-drminfo "${GPU}" "current" 2>/dev/null | grep -oP '^[0-9]+\.[0-9]+:\K[^ ]+'; done | head -1)
-
     V_BOARD_MODEL=$(batocera-model)
-    video_rotation=""
     BOOT_CONF="/boot/batocera-boot.conf"
     MODEL_CONF="/usr/share/batocera/sysconfigs/batocera.conf.${V_BOARD_MODEL}"
 
-    # Check connector-specific settings
-    if [ -n "${effectiveDrmOutput}" ]; then
-        if [ -f "${BOOT_CONF}" ]; then
-            video_rotation=$(/usr/bin/batocera-settings-get -f "${BOOT_CONF}" "display.rotate.${effectiveDrmOutput}")
-        fi
-        if [ -z "${video_rotation}" ] && [ -f "${MODEL_CONF}" ]; then
-            video_rotation=$(grep -iE "^display\.rotate\.${effectiveDrmOutput}=" "${MODEL_CONF}" | head -1 | cut -d'=' -f2)
-        fi
+    # Detect active DRM connector types (batocera-drminfo returns "EDP", "DSI", "HDMIA", etc.)
+    drmOutputs=$(for GPU in /dev/dri/card*; do batocera-drminfo "${GPU}" "current" 2>/dev/null | grep -oP '^[0-9]+\.[0-9]+:\K[^ ]+'; done)
+
+    # fb0 is one buffer mirrored on every screen of its card, draw on each of them directly instead
+    fbCard=""
+    for card in /sys/class/drm/card[0-9]*; do
+        [ "$(readlink -f "${card}/device")" = "$(readlink -f /sys/class/graphics/fb0/device)" ] && fbCard="/dev/dri/${card##*/}" && break
+    done
+    fbOutputs=""
+    [ -n "${fbCard}" ] && fbOutputs=$(batocera-drminfo "${fbCard}" "current" 2>/dev/null | grep -oP '^[0-9]+\.[0-9]+:\K[^ ]+')
+    if [ "$(echo "${fbOutputs}" | grep -c .)" -gt 1 ]; then
+        logoArgs=""
+        for output in ${fbOutputs}; do
+            logoArgs="${logoArgs} ${output}=$(connector_rotation "${output}")"
+        done
+        [ -e "${READY_FILE}" ] || return 0
+        echo "${DAEMON} Drawing logo per screen on ${fbCard}:${logoArgs}"
+        batocera-splash-logo "${fbCard}" "${image}" ${logoArgs} && return 0
     fi
 
-    # Fall back to generic global settings
-    if [ -z "${video_rotation}" ]; then
-        if [ -f "${BOOT_CONF}" ]; then
-            video_rotation=$(/usr/bin/batocera-settings-get -f "${BOOT_CONF}" "display.rotate")
-        fi
-        if [ -z "${video_rotation}" ] && [ -f "${MODEL_CONF}" ]; then
-            video_rotation=$(grep -iE '^display\.rotate=' "${MODEL_CONF}" | head -1 | cut -d'=' -f2)
-        fi
-    fi
+    effectiveDrmOutput=$(echo "${drmOutputs}" | head -1)
+    video_rotation=$(connector_rotation "${effectiveDrmOutput}")
 
-    # firmware framebuffers have no connector, follow the console's panel rotation
+    # firmware framebuffers have no connector and show the built-in panel
+    if [ -z "${video_rotation}" ] && [ -z "${effectiveDrmOutput}" ]; then
+        for conf in "${BOOT_CONF}" "${MODEL_CONF}"; do
+            [ -f "${conf}" ] && video_rotation=$(grep -iE '^display\.rotate\.(DSI|EDP)[^=]*=' "${conf}" | head -1 | cut -d'=' -f2)
+            [ -n "${video_rotation}" ] && break
+        done
+    fi
     if [ -z "${video_rotation}" ] && [ -z "${effectiveDrmOutput}" ] && [ -r /sys/class/graphics/fbcon/rotate ]; then
         read -r video_rotation < /sys/class/graphics/fbcon/rotate
     fi
@@ -126,6 +156,10 @@ draw_logo () {
             # a rotated landscape screen is portrait, fit the logo rather than keep a sliver of it
             if { [ "${video_rotation}" = "1" ] || [ "${video_rotation}" = "3" ]; } && [ "${WIDTH}" -gt "${HEIGHT}" ]; then
                 logo_filter="scale=w=${CROP_WIDTH}:h=${CROP_HEIGHT}:force_original_aspect_ratio=decrease,pad=${CROP_WIDTH}:${CROP_HEIGHT}:(ow-iw)/2:(oh-ih)/2:black"
+            fi
+            # ultra-wide (marquee) screens: cropping cuts the artwork off, fit its middle band and fade the sides into the background
+            if [ "$((CROP_WIDTH * 5))" -gt "$((CROP_HEIGHT * 12))" ]; then
+                logo_filter="crop=iw:ih*2/3,split[a][b];[a]scale=${CROP_WIDTH}:${CROP_HEIGHT},setsar=1,drawbox=t=fill:color=0x030709[bg];[b]scale=w=${CROP_WIDTH}:h=${CROP_HEIGHT}:force_original_aspect_ratio=decrease,format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='255*min(1,min(X,W-1-X)/(W/6))'[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,format=rgb24"
             fi
             # png, not bmp: fbv reads png faster than bmp on slow devices
             cropped_image="/tmp/boot-logo-cropped.png"
