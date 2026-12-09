@@ -1,7 +1,27 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 from argparse import ArgumentParser, Namespace
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any, Self
 
@@ -25,7 +45,7 @@ class Arguments:
     core: str | None
     players: tuple[PlayerArguments | None, ...]
     netplaymode: str | None
-    netplaypass: str | None
+    netplaypass: str | None = field(repr=False)
     netplayip: str | None
     netplayport: str | None
     netplaysession: str | None
@@ -43,9 +63,9 @@ class Arguments:
     def from_namespace(cls, args: Namespace, max_players: int) -> Self:
         arguments_dict: dict[str, Any] = {}
 
-        for field in fields(cls):
-            if field.name == 'players':
-                arguments_dict[field.name] = tuple(
+        for arg in fields(cls):
+            if arg.name == 'players':
+                arguments_dict[arg.name] = tuple(
                     None
                     if (index := getattr(args, f'p{p}index')) is None
                     or (guid := getattr(args, f'p{p}guid')) is None
@@ -66,7 +86,7 @@ class Arguments:
                     for p in range(1, max_players + 1)
                 )
             else:
-                arguments_dict[field.name] = getattr(args, field.name)
+                arguments_dict[arg.name] = getattr(args, arg.name)
 
         return cls(**arguments_dict)
 

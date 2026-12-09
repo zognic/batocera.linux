@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import shutil
@@ -5,7 +25,7 @@ from pathlib import Path
 from typing import Final
 
 from batocera_common.dataclasses import cached_dataclass, cached_property
-from batocera_launch import Command, Emulator, HotkeysContext, InputDict, configure_windows, find_screen
+from batocera_launch import Command, Emulator, HotkeysContext, InputDict, configure_windows, find_screen, state_manager
 
 _SHARE_DIR: Final = Path('/usr/share/drastic')
 
@@ -160,14 +180,17 @@ def _controls_b_from_inputs(inputs: InputDict, /) -> dict[str, str]:
 class Drastic(Emulator):
     needs_sdl_game_controller_config = True
 
+    @property
+    def supports_gamescope(self) -> bool:
+        # its windows go to both screens, gamescope shows a single window on one output
+        return False
+
     @cached_property
     def hotkeygen_context(self) -> HotkeysContext:
         return {
             'name': 'drastic',
             'keys': {
                 'exit': 'KEY_ESC',
-                'save_state': 'KEY_F5',
-                'restore_state': 'KEY_F7',
                 'menu': 'KEY_F1',
                 'fastforward': 'KEY_TAB',
                 'swap_screen': 'KEY_F2',
@@ -253,6 +276,8 @@ class Drastic(Emulator):
             'controls_a[CONTROL_INDEX_UI_SWITCH]': '481',
             **_read_existing_config(config_file),
         }
+        # the save state manager picks the slot and puts the state ES starts from in it
+        config['savestate_number'] = str(state_manager(self.config).slot or 0)
 
         # Safe parsing for screen orientation configuration
         orientation = self.config.get_str('drastic_screen_orientation')

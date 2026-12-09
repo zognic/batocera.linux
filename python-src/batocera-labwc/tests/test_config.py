@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import subprocess
@@ -13,7 +33,7 @@ if TYPE_CHECKING:
     from pyfakefs.fake_filesystem import FakeFilesystem
     from pytest_mock import MockerFixture
 
-pytestmark = pytest.mark.usefixtures('fs')
+pytestmark = pytest.mark.usefixtures('fake_fs')
 
 _MINIMAL_RC_XML = """\
 <?xml version='1.0' encoding='utf-8'?>
@@ -46,7 +66,7 @@ _EXISTING_TOUCH_RC_XML = """\
 
 
 @pytest.fixture
-def rc_path(fs: FakeFilesystem) -> Path:
+def rc_path(fake_fs: FakeFilesystem) -> Path:
     path = Path('/userdata/system/.config/labwc/rc.xml')
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(_MINIMAL_RC_XML)
@@ -98,8 +118,8 @@ def _touch_elements(root: ET.Element[str]) -> list[ET.Element[str]]:
 
 
 class TestLabWCConfigLoad:
-    def test_raises_when_file_not_found(self, fs: FakeFilesystem) -> None:
-        fs.create_dir('/userdata/system/.config/labwc')  # pyright: ignore
+    def test_raises_when_file_not_found(self, fake_fs: FakeFilesystem) -> None:
+        fake_fs.create_dir('/userdata/system/.config/labwc')  # pyright: ignore
 
         with pytest.raises(FileNotFoundError):
             LabWCConfig(path=Path('/userdata/system/.config/labwc/rc.xml'))

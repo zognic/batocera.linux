@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import logging
@@ -37,6 +57,8 @@ from batocera_launch.paths import (
 from .load import load_core
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from .core import Core
 
 _logger = logging.getLogger(__name__)
@@ -52,6 +74,9 @@ def _slang_only_shader(shader: str, /) -> bool:
 _RETROARCH_BIN: Final = Path('/usr/bin/retroarch')
 _RETROARCH_SHARE_DIR: Final = Path('/usr/share/libretro')
 _RETROARCH_INFO_DIR: Final = _RETROARCH_SHARE_DIR / 'info'
+
+# RetroArch reads commands such as LOAD_STATE_SLOT from it while it runs, see batocera-savestate
+RETROARCH_COMMANDS: Final = Path('/var/run/retroarch-commands')
 
 # Warning the values in the array must be exactly at the same index than
 # https://github.com/libretro/RetroArch/blob/master/gfx/video_driver.c#L188
@@ -120,6 +145,7 @@ class Libretro(SpecialDecorationsMixin, Emulator):
 
         # Fix for the removed MESS/MAMEVirtual cores
         if self.config.core in {'mess', 'mamevirtual'}:
+            self.config = replace(self.config, core='mame')
             self.config['core'] = 'mame'
 
         self.lr_core = load_core(self)
@@ -142,24 +168,25 @@ class Libretro(SpecialDecorationsMixin, Emulator):
 
     @cached_property
     def hotkeygen_context(self) -> HotkeysContext:
-        # f12 for coin : set in libretroMameConfig.py, others in libretroControllers.py
-        return {
-            'name': 'retroarch',
-            'keys': {
-                'exit': ['KEY_LEFTSHIFT', 'KEY_ESC'],
-                'menu': ['KEY_LEFTSHIFT', 'KEY_F1'],
-                'pause': ['KEY_LEFTSHIFT', 'KEY_P'],
-                'coin': 'KEY_F12',
+        keys: dict[str, Sequence[str]] = {
+            'exit': ['KEY_LEFTSHIFT', 'KEY_ESC'],
+            'menu': ['KEY_LEFTSHIFT', 'KEY_F1'],
+            'pause': ['KEY_LEFTSHIFT', 'KEY_P'],
+            'coin': 'KEY_5',
+            'rewind': ['KEY_LEFTSHIFT', 'KEY_F11'],
+            'fastforward': ['KEY_LEFTSHIFT', 'KEY_F12'],
+            'reset': ['KEY_LEFTSHIFT', 'KEY_F10'],
+            'translation': ['KEY_LEFTSHIFT', 'KEY_F9'],
+        }
+        # the control center offers saving only where a save_state key is registered
+        if self.lr_core.can_save_state:
+            keys |= {
                 'save_state': ['KEY_LEFTSHIFT', 'KEY_F3'],
                 'restore_state': ['KEY_LEFTSHIFT', 'KEY_F4'],
-                'previous_slot': ['KEY_LEFTSHIFT', 'KEY_F6'],
-                'next_slot': ['KEY_LEFTSHIFT', 'KEY_F5'],
-                'rewind': ['KEY_LEFTSHIFT', 'KEY_F11'],
-                'fastforward': ['KEY_LEFTSHIFT', 'KEY_F12'],
-                'reset': ['KEY_LEFTSHIFT', 'KEY_F10'],
-                'translation': ['KEY_LEFTSHIFT', 'KEY_F9'],
-            },
-        }
+                'previous_slot': ['KEY_LEFTSHIFT', 'KEY_F5'],
+                'next_slot': ['KEY_LEFTSHIFT', 'KEY_F6'],
+            }
+        return {'name': 'retroarch', 'keys': keys}
 
     @cached_property
     def bezel(self) -> str | None:
@@ -198,6 +225,11 @@ class Libretro(SpecialDecorationsMixin, Emulator):
     @property
     def handles_bezels(self) -> bool:
         return True
+
+    @property
+    def supports_gamescope(self) -> bool:
+        # built without X11 on labwc images, and gamescope's Wayland mis-sizes it until RetroArch is bumped
+        return False
 
     @cached_property
     def config_dir(self) -> Path:
@@ -269,6 +301,7 @@ class Libretro(SpecialDecorationsMixin, Emulator):
             self.lr_core.generate_special_configs()
             await self.set_config(custom_config, gfx_backend, shader_bezel)
             self.set_guns_config(custom_config, core_options)
+            self.set_trackballspinners_config(custom_config, core_options)
 
             # write core_options a bit late while guns configs can modify it
             core_options.write()
@@ -354,7 +387,7 @@ class Libretro(SpecialDecorationsMixin, Emulator):
             # a link would work, but on fat32, we need to copy
             args.extend(['-e', state_slot])
 
-        return Command(args, {'XDG_CONFIG_HOME': CONFIGS})
+        return Command(args, {'XDG_CONFIG_HOME': CONFIGS}, stdin_pipe=RETROARCH_COMMANDS)
 
     async def get_gfx_backend(self, game_shader: str | None = None) -> str:
         # Start with the selected option
@@ -499,6 +532,7 @@ class Libretro(SpecialDecorationsMixin, Emulator):
         custom_config.set('input_state_slot_increase', 'f6')
         custom_config.set('input_ai_service', 'f9')
         custom_config.set('input_reset', 'f10')
+        custom_config.set('stdin_cmd_enable', 'true')
         custom_config.set('input_rewind', 'f11')
 
         # See if FF is toggle or hold
@@ -677,7 +711,7 @@ class Libretro(SpecialDecorationsMixin, Emulator):
         custom_config.set('video_driver', gfx_backend)
 
         # Set Vulkan
-        if self.config.get('gfxbackend') == 'vulkan' and (vulkan_info := await get_vulkan_info()):
+        if gfx_backend == 'vulkan' and (vulkan_info := await get_vulkan_info()):
             _logger.debug('Vulkan driver is available on the system.')
             if vulkan_info.active_discrete_gpu:
                 _logger.debug('A discrete GPU is available on the system. We will use that for performance')
@@ -744,8 +778,11 @@ class Libretro(SpecialDecorationsMixin, Emulator):
         custom_config.set('input_driver', 'udev')  # driver for mouse/keyboard. udev required for guns.
         custom_config.set('input_max_users', 16)  # Allow up to 16 players
 
-        custom_config.set('input_libretro_device_p1', 1)  # Default devices choices
-        custom_config.set('input_libretro_device_p2', 1)
+        # Default devices choices: reset every player, otherwise ports 3+ keep the
+        # device type left by the previously launched core (e.g. a SNES multitap),
+        # which cores such as yabasanshiro then ignore entirely.
+        for player_number in range(1, 17):
+            custom_config.set(f'input_libretro_device_p{player_number}', 1)
 
         # force notification messages, but not the "remap" one
         custom_config.set('video_font_enable', True)
@@ -813,6 +850,8 @@ class Libretro(SpecialDecorationsMixin, Emulator):
 
         # Rewind option
         custom_config.set('rewind_enable', self.lr_core.can_rewind)
+        custom_config.set('rewind_granularity', self.lr_core.rewind_granularity)
+        custom_config.set('rewind_buffer_size', self.lr_core.rewind_buffer_size)
 
         # Run-ahead option (latency reduction)
         run_ahead_frames = self.lr_core.runahead
@@ -1029,7 +1068,7 @@ class Libretro(SpecialDecorationsMixin, Emulator):
                 guns_length = len(self.guns)
                 max_gun_index = guns_length - 1
 
-                for player_number in range(1, 4):
+                for player_number in range(1, 5):
                     if max_gun_index >= (gun_index := gun_custom_config.get(f'p{player_number}', guns_length)):
                         device_p_value: int | None = gun_custom_config.get(f'device_p{player_number}')
 
@@ -1065,6 +1104,33 @@ class Libretro(SpecialDecorationsMixin, Emulator):
                 self.lr_core.set_gun_core_options(core_options)
 
                 custom_config.set('input_overlay_show_mouse_cursor', False)
+        else:
+            custom_config.set('input_overlay_show_mouse_cursor', True)
+
+    def set_trackballspinners_config(self, custom_config: LibretroConfig, core_options: LibretroConfig, /) -> None:
+        if self.config.use_trackballs:
+            for player_number in range(1, 5):
+                if player_number <= len(self.trackballs):
+                    custom_config.set(
+                        f'input_player{player_number}_mouse_index', self.trackballs[player_number - 1].mouseid
+                    )
+                else:
+                    # disable the mouse
+                    custom_config.set(f'input_player{player_number}_mouse_index', -1)
+            custom_config.set('input_overlay_show_mouse_cursor', False)
+        else:
+            custom_config.set('input_overlay_show_mouse_cursor', True)
+
+        if self.config.use_spinners:
+            for player_number in range(1, 5):
+                if player_number <= len(self.spinners):
+                    custom_config.set(
+                        f'input_player{player_number}_mouse_index', self.spinners[player_number - 1].mouseid
+                    )
+                else:
+                    # disable the mouse
+                    custom_config.set(f'input_player{player_number}_mouse_index', -1)
+            custom_config.set('input_overlay_show_mouse_cursor', False)
         else:
             custom_config.set('input_overlay_show_mouse_cursor', True)
 
@@ -1150,7 +1216,7 @@ class Libretro(SpecialDecorationsMixin, Emulator):
 
         game_ratio = self.resolution.width / self.resolution.height
         bezel_need_adaptation = False
-        aspect_ratio_index: str | int = ''
+        aspect_ratio_index: int | None = None
 
         if viewport_used:
             if self.resolution.width != info_width or self.resolution.height != info_height:
@@ -1160,7 +1226,7 @@ class Libretro(SpecialDecorationsMixin, Emulator):
 
                 bezel_need_adaptation = True
 
-            aspect_ratio_index = str(_RATIOS.index('custom'))
+            aspect_ratio_index = _RATIOS.index('custom')
             custom_config.set('aspect_ratio_index', aspect_ratio_index)
             if (ratio := self.config.get_str('ratio')) and ratio in _RATIOS:
                 aspect_ratio_index = _RATIOS.index(ratio)
@@ -1193,7 +1259,7 @@ class Libretro(SpecialDecorationsMixin, Emulator):
             ):
                 bezel_need_adaptation = False
             if not shader_bezel:
-                aspect_ratio_index = str(_RATIOS.index('custom'))
+                aspect_ratio_index = _RATIOS.index('custom') if bezel_need_adaptation else _RATIOS.index('core')
                 custom_config.set('aspect_ratio_index', aspect_ratio_index)
                 if (ratio := self.config.get_str('ratio')) and ratio in _RATIOS:
                     aspect_ratio_index = _RATIOS.index(ratio)
@@ -1208,7 +1274,7 @@ class Libretro(SpecialDecorationsMixin, Emulator):
 
         custom_config.set('input_overlay_opacity', opacity)
 
-        if aspect_ratio_index == str(_RATIOS.index('custom')):
+        if aspect_ratio_index == _RATIOS.index('custom'):
             custom_config.set('video_viewport_bias_x', '0.000000')
             custom_config.set('video_viewport_bias_y', '0.000000')
         else:

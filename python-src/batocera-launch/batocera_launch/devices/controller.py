@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
@@ -218,6 +238,26 @@ class Controller:
                 frac = (info.value - info.min) / (info.max - info.min)  # 0.0 at min .. 1.0 at max
                 res[x] = {'centered': 0.44 < frac < 0.56, 'reversed': frac > 0.56}
         return res
+
+    def get_evdev_axis_numbers(self, *, skip_flat: bool = False) -> dict[int, int] | None:
+        """Maps ABS codes to the axis numbers of apps that count every code below ABS_MISC, hats included."""
+        import evdev
+
+        try:
+            input_device = evdev.InputDevice(self.device_path)
+        except OSError:
+            return None
+        try:
+            absinfo_by_code = dict(input_device.capabilities().get(evdev.ecodes.EV_ABS, []))
+        finally:
+            input_device.close()
+
+        codes = sorted(
+            code
+            for code, info in absinfo_by_code.items()
+            if code < evdev.ecodes.ABS_MISC and not (skip_flat and info.max <= info.min)
+        )
+        return {code: number for number, code in enumerate(codes)}
 
     # Create a controller array with the player id as a key
     @classmethod

@@ -3,8 +3,8 @@
 # libdof
 #
 ################################################################################
-# Version: Commits on Oct 10, 2026
-LIBDOF_VERSION = 4908f45a5bd3b05369885b23f39465d589a32c1f
+# Version: Commits on Nov 25, 2026
+LIBDOF_VERSION = d92f8fc5f2709af17ba82bcc15b316a7280b7ea8
 LIBDOF_SITE = $(call github,vpinball,libdof,$(LIBDOF_VERSION))
 LIBDOF_LICENSE = BSD-3-Clause
 LIBDOF_LICENSE_FILES = LICENSE

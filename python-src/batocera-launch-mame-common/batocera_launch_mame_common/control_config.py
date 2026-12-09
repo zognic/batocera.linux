@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import itertools
@@ -13,6 +33,8 @@ if TYPE_CHECKING:
     from batocera_launch import Controller, Input
 
     from .mame_control_scheme import MameControlScheme
+
+_MAME_AXIS_NAMES = {0: 'XAXIS', 1: 'YAXIS', 2: 'ZAXIS', 3: 'RXAXIS', 4: 'RYAXIS', 5: 'RZAXIS'}
 
 
 def has_stick(controller: Controller, /) -> bool:
@@ -42,17 +64,22 @@ def get_input_definition(
     ignore_axis: bool = False,
     is_wheel: bool = False,
 ) -> str:
-    mame_axis_mapping_names = {0: 'XAXIS', 1: 'YAXIS', 2: 'ZAXIS', 3: 'RXAXIS', 4: 'RYAXIS', 5: 'RZAXIS'}
     joycode = controller.index + 1
 
     if is_wheel and (key == 'joystick1left' or key == 'l2' or key == 'r2'):
         suffix = ''
-        if key == 'r2':
-            suffix = '_NEG'
-        if key == 'l2':
-            suffix = '_NEG'
-        if int(input.id) in mame_axis_mapping_names:
-            id_name = mame_axis_mapping_names[int(input.id)]
+        if (key == 'l2' or key == 'r2') and input.value == '-1':
+            suffix = '_REVERSE'
+        if key == 'joystick1left' and input.value == '1':
+            suffix = '_REVERSE'
+        l2 = controller.inputs.get('l2')
+        r2 = controller.inputs.get('r2')
+        if (key == 'l2' or key == 'r2') and l2 is not None and r2 is not None and l2.id == r2.id:
+            suffix = '_POS'
+            if input.value == '-1':
+                suffix = '_NEG'
+        if int(input.id) in _MAME_AXIS_NAMES:
+            id_name = _MAME_AXIS_NAMES[int(input.id)]
             return f'JOYCODE_{joycode}_{id_name}{suffix}'
 
     if input.type == 'button':
@@ -72,7 +99,9 @@ def get_input_definition(
         # Determine alternate button for D-Pad and right stick as buttons
         dpad_inputs: dict[str, str] = {}
         for direction in ['up', 'down', 'left', 'right']:
-            if controller.inputs[direction].type == 'button':
+            if direction not in controller.inputs:
+                dpad_inputs[direction] = ''
+            elif controller.inputs[direction].type == 'button':
                 dpad_inputs[direction] = f'JOYCODE_{joycode}_BUTTON{int(controller.inputs[direction].id) + 1}'
             elif controller.inputs[direction].type == 'hat':
                 if controller.inputs[direction].value == '1':
@@ -140,9 +169,12 @@ def get_input_definition(
                 return f'JOYCODE_{joycode}_RXAXIS_NEG_SWITCH OR {button_directions["y"]}'
             if key == 'joystick2right':
                 return f'JOYCODE_{joycode}_RXAXIS_POS_SWITCH OR {button_directions["a"]}'
-            if int(input.id) in mame_axis_mapping_names:
-                id_name = mame_axis_mapping_names[int(input.id)]
-                return f'JOYCODE_{joycode}_{id_name}_POS_SWITCH'
+            if int(input.id) in _MAME_AXIS_NAMES:
+                id_name = _MAME_AXIS_NAMES[int(input.id)]
+                suffix = '_POS_SWITCH'
+                if is_wheel and input.value == '-1':
+                    suffix = '_NEG_SWITCH'
+                return f'JOYCODE_{joycode}_{id_name}{suffix}'
 
     return 'unknown'
 
@@ -305,6 +337,19 @@ class ControlConfig:
                 sequence=f'GUNCODE_{player_number}_{axis}AXIS',
             )
 
+    def add_stick_player_ports(self, player_number: int, controller: Controller, /) -> None:
+        # default.cfg replaces MAME's default sequence, so keep its mouse code next to the stick axis
+        joycode = controller.index + 1
+        for axis, key in [('X', 'joystick1left'), ('Y', 'joystick1up')]:
+            input = controller.inputs.get(key)
+            if input is None or input.type != 'axis' or (axis_name := _MAME_AXIS_NAMES.get(int(input.id))) is None:
+                continue
+
+            self._add_port_element(
+                f'P{player_number}_AD_STICK_{axis}',
+                sequence=f'JOYCODE_{joycode}_{axis_name} OR MOUSECODE_{player_number}_{axis}AXIS',
+            )
+
     def add_port(
         self,
         controller: Controller,
@@ -389,7 +434,7 @@ class ControlConfig:
 
         if mapping == 'COIN' and player_number <= 4:
             keyval = (
-                keyval + f' OR KEYCODE_{player_number}_{player_number + 4}'
+                keyval + f' OR KEYCODE_{player_number + 4}'
             )  # 5 for player 1, 6 for player 2, 7 for player 3 and 8 for player 4
 
         if mapping in gun_mappings:

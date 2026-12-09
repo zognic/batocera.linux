@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import logging
@@ -140,3 +160,17 @@ def precalibrate_reicast_guns(system: str, rom: Rom, precalibration_dir: Path, s
 
 type Guns = Sequence[Gun]
 type GunList = list[Gun]
+
+
+def main() -> None:
+    guns = Gun.get_all()
+    for gun in guns:
+        print(f'* {gun.name}')
+        print(f'  event:         {gun.node}')
+        print(f'  needs cross:   {gun.needs_cross}')
+        print(f'  needs borders: {gun.needs_borders}')
+        print(f'  buttons:       {gun.buttons}')
+
+
+if __name__ == '__main__':
+    main()

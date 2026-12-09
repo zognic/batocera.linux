@@ -27,8 +27,8 @@ lcdgames:
   emulator: mame
   core:     mame
 cdi:
-  emulator: mame
-  core:     mame
+  emulator: opencdi
+  core:     opencdi
 advision:
   emulator: mame
   core:     mame
@@ -142,6 +142,9 @@ jaguarcd:
 chihiro:
   emulator: xemu-chihiro
   core:     xemu-chihiro
+rawthrills:
+  emulator: openraven
+  core:     openraven
 spectravideo:
   emulator: openmsx
   core:     openmsx
@@ -151,3 +154,6 @@ quake3:
 oricatmos:
   emulator: clk
   core:     clk
+gaelco:
+  emulator: odin
+  core:     odin

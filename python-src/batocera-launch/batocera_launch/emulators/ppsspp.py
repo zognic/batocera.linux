@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import logging
@@ -7,7 +27,7 @@ from batocera_common.configparser import CaseSensitiveConfigParser
 from batocera_common.dataclasses import cached_dataclass, cached_property
 from batocera_common.paths import CONFIGS, SAVES
 from batocera_common.vulkan import get_vulkan_info
-from batocera_launch import Command, Controller, Emulator, HotkeysContext
+from batocera_launch import Command, Controller, Emulator, HotkeysContext, state_manager
 from batocera_launch.paths import CONF_INIT
 
 if TYPE_CHECKING:
@@ -112,7 +132,7 @@ def _option_value(config: CaseSensitiveConfigParser, section: str, option: str, 
     return value
 
 
-def _generate_controller_config(controls_ini: Path, controls_init: Path, controller: Controller, /) -> None:
+def _generate_controller_config(controls_ini: Path, controls_init: Path, controller: Controller | None, /) -> None:
     config = CaseSensitiveConfigParser(interpolation=None)
     config.read(controls_init)
     # As we start with the default ini file, no need to create the section
@@ -120,12 +140,13 @@ def _generate_controller_config(controls_ini: Path, controls_init: Path, control
     if not config.has_section(section):
         config.add_section(section)
 
-    for input_ in controller.inputs.values():
+    inputs = controller.inputs.values() if controller else ()
+    padnum = controller.index if controller else 0
+    for input_ in inputs:
         if input_.name not in _PPSSPP_MAPPING or input_.type not in _PPSSPP_MAPPING[input_.name]:
             continue
 
         var = _PPSSPP_MAPPING[input_.name][input_.type]
-        padnum = controller.index
 
         if input_.type == 'button':
             pspcode = _SDL_NAME_TO_NKCODE[input_.name]
@@ -177,6 +198,7 @@ def _generate_controller_config(controls_ini: Path, controls_init: Path, control
     config.set(section, 'Next Slot', '1-136')
     config.set(section, 'Screenshot', '1-137')
     config.set(section, 'Pause', '1-139')
+    config.set(section, 'Exit App', '1-140')
 
     controls_ini.parent.mkdir(parents=True, exist_ok=True)
     with controls_ini.open('w+') as fp:
@@ -193,15 +215,13 @@ class PPSSPP(Emulator):
         return {
             'name': 'ppsspp',
             'keys': {
-                'exit': ['KEY_LEFTALT', 'KEY_F4'],
+                'exit': 'KEY_F10',
                 'menu': 'KEY_F9',
                 'pause': 'KEY_F9',
                 'rewind': 'KEY_F1',
                 'fastforward': 'KEY_F2',
                 'next_slot': 'KEY_F6',
                 'previous_slot': 'KEY_F5',
-                'save_state': 'KEY_F3',
-                'restore_state': 'KEY_F4',
             },
         }
 
@@ -363,9 +383,12 @@ class PPSSPP(Emulator):
         ini_config.set('General', 'EnableCheats', str(self.config.get_bool('enable_cheats', False)))
         # Don't check for a new version
         ini_config.set('General', 'CheckForNewVersion', 'False')
+        # the exit hotkey uses Exit App, which otherwise asks to confirm after 5 minutes of unsaved play
+        ini_config.set('General', 'AskForExitConfirmationAfterSeconds', '0')
 
-        # SaveState
-        ini_config.set('General', 'StateSlot', self.config.get_str('state_slot', '0'))
+        # the save state manager picks the slot, and its spec has the default five
+        ini_config.set('General', 'StateSlot', str(state_manager(self.config).slot or 0))
+        ini_config.set('General', 'SaveStateSlotCount', '5')
 
         ## [UPGRADE] - don't upgrade
         if not ini_config.has_section('Upgrade'):
@@ -459,11 +482,10 @@ class PPSSPP(Emulator):
         if dbpath.exists():
             dbpath.unlink()
 
-        # Generate the controls.ini
-        if controller := Controller.find_player_number(self.controllers, 1):
-            controls_ini = self.psp_system_dir / 'controls.ini'
-            controls_init = CONF_INIT / 'ppsspp' / 'PSP' / 'SYSTEM' / 'controls.ini'
-            _generate_controller_config(controls_ini, controls_init, controller)
+        # Generate the controls.ini, the hotkeys are needed without a pad too
+        controls_ini = self.psp_system_dir / 'controls.ini'
+        controls_init = CONF_INIT / 'ppsspp' / 'PSP' / 'SYSTEM' / 'controls.ini'
+        _generate_controller_config(controls_ini, controls_init, Controller.find_player_number(self.controllers, 1))
 
         # The command to run
         args: list[str | Path] = ['/usr/bin/PPSSPP', self.rom, '--fullscreen']
@@ -474,9 +496,7 @@ class PPSSPP(Emulator):
         if self.resolution.width <= 480 or self.resolution.height <= 480:
             args.extend(['--dpi', '0.5'])
 
-        # state_slot option
-        if state_filename := self.config.get_str('state_filename'):
-            args.append(f'--state={state_filename}')
+        args.extend(state_manager(self.config).boot_args)
 
         return Command(
             args,

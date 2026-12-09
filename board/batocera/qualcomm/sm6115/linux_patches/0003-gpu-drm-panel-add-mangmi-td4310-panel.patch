@@ -1,8 +1,8 @@
 diff --git a/drivers/gpu/drm/panel/Kconfig b/drivers/gpu/drm/panel/Kconfig
-index 18298ab77..bda27079b 100644
+index b2383f09c..e78ff86d1 100644
 --- a/drivers/gpu/drm/panel/Kconfig
 +++ b/drivers/gpu/drm/panel/Kconfig
-@@ -511,6 +511,15 @@ config DRM_PANEL_MANGMI_BM5460BB1
+@@ -582,6 +582,15 @@ config DRM_PANEL_MANGMI_BM5460BB1
  	  Say Y here if you want to enable support for BM5460BB1
  	  display panels, such as the one found in the Fairphone 4 smartphone.
  
@@ -19,10 +19,10 @@ index 18298ab77..bda27079b 100644
  	tristate "Mantix MLAF057WE51-X MIPI-DSI LCD panel"
  	depends on OF
 diff --git a/drivers/gpu/drm/panel/Makefile b/drivers/gpu/drm/panel/Makefile
-index f27f9c705..a468e7958 100644
+index c66ad861e..109004690 100644
 --- a/drivers/gpu/drm/panel/Makefile
 +++ b/drivers/gpu/drm/panel/Makefile
-@@ -51,6 +51,7 @@ obj-$(CONFIG_DRM_PANEL_LXD_M9189A) += panel-lxd-m9189a.o
+@@ -57,6 +57,7 @@ obj-$(CONFIG_DRM_PANEL_LXD_M9189A) += panel-lxd-m9189a.o
  obj-$(CONFIG_DRM_PANEL_MAGNACHIP_D53E6EA8966) += panel-magnachip-d53e6ea8966.o
  obj-$(CONFIG_DRM_PANEL_MANGMI_HX83112A) += panel-hx83112a.o
  obj-$(CONFIG_DRM_PANEL_MANGMI_BM5460BB1) += panel-bm5460bb1.o
@@ -32,10 +32,10 @@ index f27f9c705..a468e7958 100644
  obj-$(CONFIG_DRM_PANEL_NEWVISION_NV3051D) += panel-newvision-nv3051d.o
 diff --git a/drivers/gpu/drm/panel/panel-td4310.c b/drivers/gpu/drm/panel/panel-td4310.c
 new file mode 100644
-index 000000000..a98eee6e1
+index 000000000..ea6b3af42
 --- /dev/null
 +++ b/drivers/gpu/drm/panel/panel-td4310.c
-@@ -0,0 +1,249 @@
+@@ -0,0 +1,286 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +// Copyright (c) 2025 Daniel Martin <dmanlfc@gmail.com>
 +// Adapted from vendor device tree: td4310 video mode dsi video panel
@@ -50,22 +50,19 @@ index 000000000..a98eee6e1
 +
 +#include <drm/drm_mipi_dsi.h>
 +#include <drm/drm_modes.h>
++#include <drm/drm_of.h>
 +#include <drm/drm_panel.h>
 +#include <drm/drm_probe_helper.h>
 +
 +struct td4310 {
 +	struct drm_panel panel;
 +	struct mipi_dsi_device *dsi;
-+	struct regulator_bulk_data *supplies;
++	struct regulator *vdd1;
++	struct regulator *vsp;
++	struct regulator *vsn;
 +	struct gpio_desc *reset_gpio;
 +	struct gpio_desc *enable_gpio;
 +	enum drm_panel_orientation orientation;
-+};
-+
-+static const struct regulator_bulk_data td4310_supplies[] = {
-+	{ .supply = "vdd1" },
-+	{ .supply = "vsp" },
-+	{ .supply = "vsn" },
 +};
 +
 +static inline struct td4310 *to_td4310(struct drm_panel *panel)
@@ -120,31 +117,68 @@ index 000000000..a98eee6e1
 +	return dsi_ctx.accum_err;
 +}
 +
++static void td4310_power_off(struct td4310 *ctx)
++{
++	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
++	msleep(20);
++	regulator_disable(ctx->vsn);
++	msleep(20);
++	regulator_disable(ctx->vsp);
++	msleep(20);
++	gpiod_set_value_cansleep(ctx->enable_gpio, 0);
++	regulator_disable(ctx->vdd1);
++}
++
++static int td4310_power_on(struct td4310 *ctx)
++{
++	int ret;
++
++	ret = regulator_enable(ctx->vdd1);
++	if (ret)
++		return ret;
++	msleep(20);
++
++	gpiod_set_value_cansleep(ctx->enable_gpio, 1);
++	msleep(40);
++
++	ret = regulator_enable(ctx->vsp);
++	if (ret)
++		goto err_vdd1;
++	msleep(20);
++
++	ret = regulator_enable(ctx->vsn);
++	if (ret)
++		goto err_vsp;
++	msleep(30);
++
++	return 0;
++
++err_vsp:
++	regulator_disable(ctx->vsp);
++err_vdd1:
++	gpiod_set_value_cansleep(ctx->enable_gpio, 0);
++	regulator_disable(ctx->vdd1);
++	return ret;
++}
++
 +static int td4310_prepare(struct drm_panel *panel)
 +{
 +	struct td4310 *ctx = to_td4310(panel);
 +	struct device *dev = &ctx->dsi->dev;
 +	int ret;
 +
-+	ret = regulator_bulk_enable(ARRAY_SIZE(td4310_supplies), ctx->supplies);
++	ret = td4310_power_on(ctx);
 +	if (ret < 0) {
-+		dev_err(panel->dev, "failed to enable regulators: %d\n", ret);
++		dev_err(dev, "failed to power on: %d\n", ret);
 +		return ret;
 +	}
-+	msleep(20);
-+
-+	/* Turn on the enable GPIO if present */
-+	gpiod_set_value_cansleep(ctx->enable_gpio, 1);
-+	msleep(20);
 +
 +	td4310_reset(ctx);
 +
 +	ret = td4310_on(ctx);
 +	if (ret < 0) {
 +		dev_err(dev, "Failed to initialize panel: %d\n", ret);
-+		gpiod_set_value_cansleep(ctx->reset_gpio, 1);
-+		gpiod_set_value_cansleep(ctx->enable_gpio, 0);
-+		regulator_bulk_disable(ARRAY_SIZE(td4310_supplies), ctx->supplies);
++		td4310_power_off(ctx);
 +		return ret;
 +	}
 +
@@ -155,9 +189,7 @@ index 000000000..a98eee6e1
 +{
 +	struct td4310 *ctx = to_td4310(panel);
 +
-+	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
-+	gpiod_set_value_cansleep(ctx->enable_gpio, 0);
-+	regulator_bulk_disable(ARRAY_SIZE(td4310_supplies), ctx->supplies);
++	td4310_power_off(ctx);
 +
 +	return 0;
 +}
@@ -210,11 +242,17 @@ index 000000000..a98eee6e1
 +	if (IS_ERR(ctx))
 +		return PTR_ERR(ctx);
 +
-+	ret = devm_regulator_bulk_get_const(dev, ARRAY_SIZE(td4310_supplies),
-+		td4310_supplies, &ctx->supplies);
-+	if (ret < 0){
-+		return dev_err_probe(dev, ret, "Failed to get regulators\n");
-+	}
++	ctx->vdd1 = devm_regulator_get(dev, "vdd1");
++	if (IS_ERR(ctx->vdd1))
++		return dev_err_probe(dev, PTR_ERR(ctx->vdd1), "Failed to get vdd1\n");
++
++	ctx->vsp = devm_regulator_get(dev, "vsp");
++	if (IS_ERR(ctx->vsp))
++		return dev_err_probe(dev, PTR_ERR(ctx->vsp), "Failed to get vsp\n");
++
++	ctx->vsn = devm_regulator_get(dev, "vsn");
++	if (IS_ERR(ctx->vsn))
++		return dev_err_probe(dev, PTR_ERR(ctx->vsn), "Failed to get vsn\n");
 +
 +	ctx->reset_gpio = devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH);
 +	if (IS_ERR(ctx->reset_gpio))
@@ -236,7 +274,7 @@ index 000000000..a98eee6e1
 +	                  MIPI_DSI_MODE_LPM | MIPI_DSI_CLOCK_NON_CONTINUOUS;
 +
 +	/* Orientation */
-+	ret = of_drm_get_panel_orientation(dev->of_node, &ctx->orientation);
++	ret = drm_of_get_panel_orientation(dev->of_node, &ctx->orientation);
 +	if (ret < 0) {
 +		ctx->orientation = DRM_MODE_PANEL_ORIENTATION_UNKNOWN;
 +	}
@@ -284,4 +322,3 @@ index 000000000..a98eee6e1
 +
 +MODULE_AUTHOR("Daniel Martin <dmanlfc@gmail.com> ");
 +MODULE_DESCRIPTION("DRM driver for td4310 video mode dsi panel");
-+MODULE_LICENSE("GPL");

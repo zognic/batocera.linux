@@ -56,11 +56,14 @@ BATOCERA_LAUNCH_LOCAL_PYTHON_EXCLUSIONS = \
 		$(if $(BR2_PACKAGE_IOQUAKE3)$(BR2_PACKAGE_VKQUAKE3),,ioquake3.py) \
 		$(if $(BR2_PACKAGE_IORTCW),,iortcw.py) \
 		$(if $(BR2_PACKAGE_JAZZ2_NATIVE),,jazz2_native.py) \
+		$(if $(BR2_PACKAGE_KEISHO),,keisho.py) \
 		$(if $(BR2_PACKAGE_LIGHTSPARK),,lightspark.py) \
 		$(if $(BR2_PACKAGE_MELONDS),,melonds.py) \
 		$(if $(BR2_PACKAGE_MOONLIGHT_QT)$(BR2_PACKAGE_MOONLIGHT_EMBEDDED),,moonlight.py) \
 		$(if $(BR2_PACKAGE_NANOBOYADVANCE),,nanoboyadvance.py) \
 		$(if $(BR2_PACKAGE_OD_COMMANDER),,odcommander.py) \
+		$(if $(BR2_PACKAGE_ODIN),,odin.py) \
+		$(if $(BR2_PACKAGE_OPENCDI),,opencdi.py) \
 		$(if $(BR2_PACKAGE_OPENBOR4432)$(BR2_PACKAGE_OPENBOR6330)$(BR2_PACKAGE_OPENBOR6412)$(BR2_PACKAGE_OPENBOR6510)$(BR2_PACKAGE_OPENBOR7142)$(BR2_PACKAGE_OPENBOR7530),,openbor.py) \
 		$(if $(BR2_PACKAGE_OPENGOAL),,opengoal.py) \
 		$(if $(BR2_PACKAGE_OPENMSX),,openmsx.py) \
@@ -81,7 +84,6 @@ BATOCERA_LAUNCH_LOCAL_PYTHON_EXCLUSIONS = \
 		$(if $(BR2_PACKAGE_SONIC2013)$(BR2_PACKAGE_SONICCD),,sonicretro.py) \
 		$(if $(BR2_PACKAGE_BATOCERA_STEAM),,steam.py) \
 		$(if $(BR2_PACKAGE_STELLA),,stella.py) \
-		$(if $(BR2_PACKAGE_SUPERMODEL),,supermodel.py) \
 		$(if $(BR2_PACKAGE_TARADINO),,taradino.py) \
 		$(if $(BR2_PACKAGE_THEFORCEENGINE),,theforceengine.py) \
 		$(if $(BR2_PACKAGE_THEXTECH),,thextech.py) \
@@ -137,7 +139,8 @@ define BATOCERA_LAUNCH_INSTALL_RESOURCES
 	mkdir -p $(TARGET_DIR)/usr/share/evmapy
 
 	$(INSTALL) -D -m 0644 -t $(TARGET_DIR)/usr/share/batocera/launch/data \
-		$(@D)/resources/data/gamesbuttonsdb.xml
+		$(@D)/resources/data/gamesbuttonsdb.xml \
+		$(@D)/resources/data/trackballspinners.yaml
 
 	$(INSTALL) -D -m 0644 -t $(TARGET_DIR)/usr/share/batocera/launch/data/special \
 		$(@D)/resources/data/special/*.toml

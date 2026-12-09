@@ -990,7 +990,7 @@
 	status = "okay";
 
 	/* batocera - user button, the wheel is the volume control */
-	linux,code = <KEY_CONTEXT_MENU>;
+	linux,code = <KEY_SELECT>;
 };
 
 &q6asmdai {
@@ -1430,3 +1430,8 @@
 
 /* batocera - drive the fan from the cluster1 thermal zone */
 #include "sm8250-pwm-fan-cooling.dtsi"
+
+/* batocera - QCE depends on BROKEN, an unbound consumer keeps the interconnects at INT_MAX */
+&crypto {
+	status = "disabled";
+};

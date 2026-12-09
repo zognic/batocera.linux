@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import json
@@ -34,12 +54,12 @@ if TYPE_CHECKING:
 _OLD = 'v1.0.0'
 _NEW = 'v1.0.1'
 
-pytestmark = [pytest.mark.usefixtures('fs'), pytest.mark.launch_config_system('opengoal')]
+pytestmark = [pytest.mark.usefixtures('fake_fs'), pytest.mark.launch_config_system('opengoal')]
 
 
 @pytest.fixture
-def fs(fs: FakeFilesystem) -> None:
-    fs.makedirs(str(_SHIPPED_DATA))
+def fake_fs(fake_fs: FakeFilesystem) -> None:
+    fake_fs.makedirs(str(_SHIPPED_DATA))
 
     _RELEASE_FILE.write_text(f'{_NEW}\n')
 
@@ -103,7 +123,7 @@ def mock_run(mocker: MockerFixture, request: pytest.FixtureRequest) -> AsyncMock
 
 
 @pytest.fixture
-def packed_launch_rom(fs: FakeFilesystem, launch_config_system: str, game: str, game_release: str) -> Rom:
+def packed_launch_rom(fake_fs: FakeFilesystem, launch_config_system: str, game: str, game_release: str) -> Rom:
     rom = Rom(ROMS / launch_config_system / f'{game}.squashfs', SQUASHFS_DIR / game)
 
     rom.source.parent.mkdir(parents=True, exist_ok=True)

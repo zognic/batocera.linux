@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import logging
@@ -7,7 +27,7 @@ from typing import Final
 
 from batocera_common.dataclasses import cached_dataclass
 from batocera_common.paths import BIOS, CONFIGS, ROMS, SAVES, SCREENSHOTS
-from batocera_launch import Command
+from batocera_launch import Command, state_manager
 from batocera_launch.paths import USER_DECORATIONS
 from batocera_launch_mame_common import MessSystemInfo, get_autorun_command, precalibrate_mame_guns
 from batocera_launch_mame_common.paths import MAME_BIN_DIR
@@ -119,7 +139,8 @@ class MAME(MAMEControllers, MAMEBezels, MAMEBase):
                 '-input_directory',
                 self.saves_dir / 'input',
                 '-state_directory',
-                self.saves_dir / 'state',
+                state_manager(self.config).es_dir or self.saves_dir / 'state',
+                *self.state_args,
                 '-snapshot_directory',
                 SCREENSHOTS,
                 '-diff_directory',
@@ -136,6 +157,8 @@ class MAME(MAMEControllers, MAMEBezels, MAMEBase):
                 self.bios_dir / 'artwork' / 'crosshairs',
                 '-joystickprovider',
                 'sdljoy',
+                '-mouseprovider',
+                'udev',
             ]
         )
 
@@ -223,7 +246,17 @@ class MAME(MAMEControllers, MAMEBezels, MAMEBase):
             args.extend(['-plugins', '-plugin', ','.join(plugins_to_load)])
 
         use_mouse = self.use_mouse
-        device_string = 'mouse' if use_mouse else 'joystick'
+        use_trackballs = self.use_trackballs
+        use_spinners = self.use_spinners
+        device_string = (
+            'mouse'
+            if use_mouse
+            or (use_trackballs and len(self.trackballs) > 0)
+            or (
+                (use_spinners and len(self.spinners) > 0) or len(self.trackballs) > 0
+            )  # we use trackballs instead of spinners if available
+            else 'joystick'
+        )
 
         args.extend(
             [
@@ -243,6 +276,10 @@ class MAME(MAMEControllers, MAMEBezels, MAMEBase):
         if use_mouse:
             args.append('-ui_mouse')
 
+        multi_mouse = self.config.use_trackballs or self.config.use_spinners
+        if multi_mouse:
+            args.append('-multimouse')
+
         use_guns = self.config.use_guns
         if not use_guns:
             args.extend(
@@ -254,17 +291,14 @@ class MAME(MAMEControllers, MAMEBezels, MAMEBase):
                 ]
             )
 
-        # Multimouse option currently hidden in ES, SDL only detects one mouse.
-        # Leaving code intact for testing & possible ManyMouse integration
-        multi_mouse = self.config.get_bool('multimouse')
-        if multi_mouse:
-            args.append('-multimouse')
-
         # guns
         if use_guns:
             args.extend(['-lightgunprovider', 'udev', '-lightgun_device', 'lightgun', '-adstick_device', 'lightgun'])
 
         # wheels
+        if self.config.use_wheels and all(controller.device_path in self.wheels for controller in self.controllers):
+            args.extend(['-joystick_deadzone', '0', '-joystick_saturation', '1'])
+
         if self.config.get_bool('multiscreens'):
             screens = await self.screens
             if len(screens) > 1:

@@ -21,8 +21,8 @@ msgstr "2秒"
 msgid "5 sec"
 msgstr "5秒"
 
-msgid "AC"
-msgstr "AC"
+msgid "Achievements"
+msgstr ""
 
 msgid "Audio Output"
 msgstr "音频输出"
@@ -33,26 +33,26 @@ msgstr "音频配置文件"
 msgid "Audio Source"
 msgstr "音频源"
 
-msgid "Auto"
-msgstr ""
-
-msgid "BCC screen"
-msgstr ""
-
-msgid "Balanced"
-msgstr "平衡"
-
 msgid "Batocera"
 msgstr "Batocera"
 
 msgid "Battery"
 msgstr "电池"
 
+msgid "Bluetooth"
+msgstr ""
+
 msgid "Bright +"
 msgstr "明暗 +"
 
 msgid "Bright -"
 msgstr "明暗 -"
+
+msgid "Brightness"
+msgstr ""
+
+msgid "CPU"
+msgstr ""
 
 msgid "CPU Temp:"
 msgstr "CPU温度："
@@ -63,38 +63,89 @@ msgstr "CPU:"
 msgid "Cancel"
 msgstr "取消"
 
+msgid "Capture"
+msgstr ""
+
 msgid "Close"
 msgstr "关闭"
 
 msgid "Confirm"
 msgstr "确认"
 
-msgid "Default"
-msgstr "默认"
+msgid "Control center screen"
+msgstr ""
+
+msgid "Duration"
+msgstr ""
+
+msgid "FSR"
+msgstr ""
+
+msgid "Fan"
+msgstr ""
+
+msgid "Fan +"
+msgstr ""
+
+msgid "Fan -"
+msgstr ""
+
+msgid "Fill"
+msgstr ""
+
+msgid "Fit"
+msgstr ""
+
+msgid "Frame Rate Limit"
+msgstr ""
 
 msgid "Free data storage:"
 msgstr "自由数据存储:"
 
+msgid "GPU"
+msgstr ""
+
 msgid "Game"
 msgstr "游戏"
+
+msgid "Gamescope"
+msgstr ""
 
 msgid "Gun"
 msgstr "光枪"
 
-msgid "High (60fps)"
-msgstr "高 (60fps)"
-
-msgid "High Perf"
-msgstr "高性能"
-
 msgid "Immediately (with Control Center)"
 msgstr "立即（通过控制中心）"
+
+msgid "In-Game +"
+msgstr ""
+
+msgid "In-Game -"
+msgstr ""
+
+msgid "Integer"
+msgstr ""
+
+msgid "Keep Playing In Games"
+msgstr ""
+
+msgid "Kill emulator?"
+msgstr ""
 
 msgid "Kill it!"
 msgstr "干掉它!"
 
-msgid "Low (30fps)"
-msgstr "低 (30fps)"
+msgid "Last clip"
+msgstr ""
+
+msgid "Last shot"
+msgstr ""
+
+msgid "Linear"
+msgstr ""
+
+msgid "Load state"
+msgstr ""
 
 msgid "Manual"
 msgstr "手册"
@@ -102,14 +153,47 @@ msgstr "手册"
 msgid "Map"
 msgstr "地图"
 
+msgid "Memory"
+msgstr ""
+
 msgid "Microphone"
 msgstr "麦克风"
 
-msgid "Mid (30fps)"
-msgstr "中 (30fps)"
+msgid "Monitor"
+msgstr ""
+
+msgid "Mouse Pointer"
+msgstr "鼠标指针"
+
+msgid "Music"
+msgstr ""
+
+msgid "Music +"
+msgstr ""
+
+msgid "Music -"
+msgstr ""
+
+msgid "Music In Games"
+msgstr ""
+
+msgid "Music Visualiser"
+msgstr ""
+
+msgid "Music Volume"
+msgstr ""
 
 msgid "Mute Sound"
 msgstr "静音"
+
+msgid "NIS"
+msgstr ""
+
+msgid "Nearest"
+msgstr ""
+
+msgid "Network"
+msgstr ""
 
 msgid "Network IP address:"
 msgstr "网络IP地址:"
@@ -120,23 +204,74 @@ msgstr "下一个"
 msgid "No Audio"
 msgstr "无音频"
 
+msgid "No game running"
+msgstr ""
+
 msgid "OFF"
 msgstr "关闭"
 
 msgid "ON"
 msgstr "开启"
 
+msgid "On battery"
+msgstr ""
+
+msgid "On battery +"
+msgstr ""
+
+msgid "On battery -"
+msgstr ""
+
+msgid "On charger"
+msgstr ""
+
+msgid "On charger +"
+msgstr ""
+
+msgid "On charger -"
+msgstr ""
+
 msgid "Outputs"
 msgstr "输出"
+
+msgid "Pause game"
+msgstr ""
+
+msgid "Performance"
+msgstr ""
+
+msgid "Pixel"
+msgstr ""
 
 msgid "Plane Mode"
 msgstr "飞行模式"
 
+msgid "Plane mode"
+msgstr ""
+
+msgid "Platform Profile"
+msgstr ""
+
+msgid "Playlist"
+msgstr ""
+
 msgid "Power Mode"
 msgstr "电源模式"
 
+msgid "Power Mode +"
+msgstr ""
+
+msgid "Power Mode -"
+msgstr ""
+
 msgid "Previous"
 msgstr "上一个"
+
+msgid "Primary"
+msgstr ""
+
+msgid "Progress"
+msgstr ""
 
 msgid "Quality"
 msgstr "质量"
@@ -147,29 +282,65 @@ msgstr "快速访问"
 msgid "Quit game"
 msgstr "退出游戏"
 
-msgid "Record"
-msgstr "录制"
-
 msgid "Record All Screens"
 msgstr "录制所有屏幕"
 
-msgid "Recording in progress"
-msgstr "正在录制"
+msgid "Recording"
+msgstr ""
+
+msgid "Reset game"
+msgstr ""
 
 msgid "Resolution:"
 msgstr "分辨率:"
 
-msgid "Saver"
-msgstr "保存器"
+msgid "SGSR"
+msgstr ""
+
+msgid "Save States"
+msgstr ""
+
+msgid "Save for system"
+msgstr ""
+
+msgid "Save for this game"
+msgstr ""
+
+msgid "Save new state"
+msgstr ""
+
+msgid "Save state"
+msgstr ""
+
+msgid "Scaling"
+msgstr ""
 
 msgid "Screenshot"
 msgstr "截图"
 
+msgid "Secondary"
+msgstr ""
+
 msgid "Select"
 msgstr "选择"
 
-msgid "Stuck emulator?"
-msgstr "模拟器卡住了?"
+msgid "Sharpness"
+msgstr ""
+
+msgid "Sharpness +"
+msgstr ""
+
+msgid "Sharpness -"
+msgstr ""
+
+msgid "Source"
+msgstr ""
+
+msgid "Storage"
+msgstr ""
+
+msgid "Stretch"
+msgstr ""
 
 msgid "System"
 msgstr "系统"
@@ -177,8 +348,23 @@ msgstr "系统"
 msgid "System (Default)"
 msgstr "系统 (默认)"
 
+msgid "System + Mic"
+msgstr ""
+
+msgid "TDP"
+msgstr ""
+
+msgid "TDP +"
+msgstr ""
+
+msgid "TDP -"
+msgstr ""
+
 msgid "Take screenshot"
 msgstr "截取屏幕"
+
+msgid "Temperature"
+msgstr ""
 
 msgid "Toggle"
 msgstr "切换"
@@ -186,17 +372,68 @@ msgstr "切换"
 msgid "Touch keyboard"
 msgstr "触控键盘"
 
-msgid "Ultra (60fps)"
-msgstr "极高 (60fps)"
+msgid "Up Next"
+msgstr ""
 
-msgid "Video Output"
-msgstr "视频输出"
+msgid "Upscale Filter"
+msgstr ""
 
 msgid "Vol +"
 msgstr "音量 +"
 
 msgid "Vol -"
 msgstr "音量 -"
+
+msgid "Volume"
+msgstr ""
+
+msgid "Wi-Fi"
+msgstr ""
+
+#~ msgid "High (60fps)"
+#~ msgstr "高 (60fps)"
+
+#~ msgid "Low (30fps)"
+#~ msgstr "低 (30fps)"
+
+#~ msgid "Mid (30fps)"
+#~ msgstr "中 (30fps)"
+
+#~ msgid "Record"
+#~ msgstr "录制"
+
+#~ msgid "Recording in progress"
+#~ msgstr "正在录制"
+
+#~ msgid "Ultra (60fps)"
+#~ msgstr "极高 (60fps)"
+
+#~ msgid "AC"
+#~ msgstr "AC"
+
+#~ msgid "Balanced"
+#~ msgstr "平衡"
+
+#~ msgid "Default"
+#~ msgstr "默认"
+
+#~ msgid "High Perf"
+#~ msgstr "高性能"
+
+#~ msgid "Saver"
+#~ msgstr "保存器"
+
+#~ msgid "Auto"
+#~ msgstr "自动"
+
+#~ msgid "BCC screen"
+#~ msgstr "BCC屏幕"
+
+#~ msgid "Stuck emulator?"
+#~ msgstr "模拟器卡住了?"
+
+#~ msgid "Video Output"
+#~ msgstr "视频输出"
 
 #~ msgid "Temp:"
 #~ msgstr "温度:"

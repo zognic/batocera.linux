@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import logging
@@ -24,6 +44,9 @@ from .paths import (
 
 _logger = logging.getLogger(__name__)
 
+# Dolphin's own Load State Slot hotkeys go from 1 to 10
+_STATE_SLOTS: Final = range(1, 11)
+
 _GAMECUBE_LANGUAGES: Final = {'en_US': 0, 'de_DE': 1, 'fr_FR': 2, 'es_ES': 3, 'it_IT': 4, 'nl_NL': 5}
 
 
@@ -47,6 +70,8 @@ class Dolphin(Emulator):
                 'save_state': 'KEY_F5',
                 'restore_state': 'KEY_F8',
                 'pause': 'KEY_F10',
+                # the control center loads the save state it shows
+                **{f'load_state_slot_{slot}': ['KEY_LEFTCTRL', f'KEY_F{slot}'] for slot in _STATE_SLOTS},
             },
         }
 
@@ -318,6 +343,8 @@ class Dolphin(Emulator):
         hotkeys.set('Hotkeys', 'Other State Hotkeys/Increase Selected State Slot', '@(Shift+F1)')
         hotkeys.set('Hotkeys', 'Other State Hotkeys/Decrease Selected State Slot', '@(Shift+F2)')
         hotkeys.set('Hotkeys', 'Load State/Load from Selected Slot', 'F8')
+        for slot in _STATE_SLOTS:
+            hotkeys.set('Hotkeys', f'Load State/Load State Slot {slot}', f'@(Ctrl+F{slot})')
         hotkeys.set('Hotkeys', 'Save State/Save to Selected Slot', 'F5')
         hotkeys.set('Hotkeys', 'Other State Hotkeys/Undo Load State', '@(Shift+F12)')
         hotkeys.set('Hotkeys', 'GBA Core/Load ROM', '@(`Ctrl`+`Shift`+`O`)')
@@ -343,20 +370,19 @@ class Dolphin(Emulator):
             rac_config.set('Achievements', 'Username', self.config.get('retroachievements.username', ''))
             rac_config.set('Achievements', 'ApiToken', self.config.get('retroachievements.token', ''))
             rac_config.set('Achievements', 'HardcoreEnabled', self.config.get('retroachievements.hardcore', 'False'))
-            rac_config.set('Achievements', 'BadgesEnabled', self.config.get('retroachievements.verbose', 'False'))
             rac_config.set('Achievements', 'EncoreEnabled', self.config.get('retroachievements.encore', 'False'))
             rac_config.set(
-                'Achievements', 'ProgressEnabled', self.config.get('retroachievements.challenge_indicators', 'False')
+                'Achievements',
+                'ChallengeIndicatorsEnabled',
+                self.config.get('retroachievements.challenge_indicators', 'False'),
             )
             rac_config.set(
-                'Achievements', 'LeaderboardsEnabled', self.config.get('retroachievements.leaderboard', 'False')
-            )
-            rac_config.set(
-                'Achievements', 'RichPresenceEnabled', self.config.get('retroachievements.richpresence', 'False')
+                'Achievements', 'LeaderboardTrackerEnabled', self.config.get('retroachievements.leaderboards', 'False')
             )
             rac_config.set(
                 'Achievements', 'UnofficialEnabled', self.config.get('retroachievements.unofficial', 'False')
             )
+            rac_config.set('Achievements', 'ProgressEnabled', self.config.get('retroachievements.verbose', 'False'))
         else:
             rac_config.set('Achievements', 'Enabled', 'False')
         with (DOLPHIN_CONFIG / 'RetroAchievements.ini').open('w') as fp:

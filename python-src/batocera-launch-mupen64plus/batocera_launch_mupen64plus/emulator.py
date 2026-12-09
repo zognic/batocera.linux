@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 from os import environ
@@ -6,7 +26,7 @@ from typing import TYPE_CHECKING
 from batocera_common.configparser import CaseSensitiveConfigParser
 from batocera_common.dataclasses import cached_dataclass, cached_property
 from batocera_common.paths import BIOS, CONFIGS, SAVES, SCREENSHOTS
-from batocera_launch import Command, Emulator, HotkeysContext
+from batocera_launch import Command, Emulator, HotkeysContext, state_manager
 
 from .controllers import Mupen64PlusControllersMixin
 
@@ -37,8 +57,6 @@ class Mupen64Plus(Mupen64PlusControllersMixin, Emulator):
             'name': 'mupen64',
             'keys': {
                 'exit': 'KEY_ESC',
-                'save_state': 'KEY_F5',
-                'restore_state': 'KEY_F7',
                 'menu': 'KEY_P',
                 'pause': 'KEY_P',
             },
@@ -94,9 +112,7 @@ class Mupen64Plus(Mupen64PlusControllersMixin, Emulator):
             self.config_dir,
         ]
 
-        # state_filename option
-        if state_filename := self.config.get('state_filename'):
-            args.extend(['--savestate', state_filename])
+        args.extend(state_manager(self.config).boot_args)
 
         # custom cheats option
         if cheats := self.config.get_str('mupen64plus_cheats', '').strip():
@@ -108,7 +124,14 @@ class Mupen64Plus(Mupen64PlusControllersMixin, Emulator):
 
     def _set_mupen_config(self, ini_config: CaseSensitiveConfigParser, /) -> None:
         # Hotkeys
+        if not ini_config.has_section('CoreEvents'):
+            ini_config.add_section('CoreEvents')
         _clean_hotkey_config(ini_config)
+        # the save state manager's keys, as SDL 1 keysyms: F5, F7 and 0-9
+        ini_config.set('CoreEvents', 'Kbd Mapping Save State', '286')
+        ini_config.set('CoreEvents', 'Kbd Mapping Load State', '288')
+        for slot in range(10):
+            ini_config.set('CoreEvents', f'Kbd Mapping Slot {slot}', str(48 + slot))
 
         # Paths
         if not ini_config.has_section('Core'):
@@ -126,12 +149,9 @@ class Mupen64Plus(Mupen64PlusControllersMixin, Emulator):
         # 4MB RAM Extention Pack
         ini_config.set('Core', 'DisableExtraMem', str(self.config.get_bool('mupen64plus_DisableExtraMem')))
 
-        # state_slot option, AutoStateSlotIncrement could be set too depending on the es option
-        if state_slot := self.config.get_str('state_slot'):
-            ini_config.set('Core', 'CurrentStateSlot', state_slot)
-
-        # increment savestates
-        ini_config.set('Core', 'AutoStateSlotIncrement', str(self.config.get_bool('incrementalsavestates', True)))
+        # the save state manager selects a slot before each save or load
+        ini_config.set('Core', 'CurrentStateSlot', str(state_manager(self.config).slot or 0))
+        ini_config.set('Core', 'AutoStateSlotIncrement', 'False')
 
         # Create section for Audio-SDL
         if not ini_config.has_section('Audio-SDL'):
@@ -198,7 +218,7 @@ class Mupen64Plus(Mupen64PlusControllersMixin, Emulator):
         ini_config.set('Video-Rice', 'Version', '1')
         ini_config.set('Video-Glide64mk2', 'Version', '1')
 
-        # Widescreen Mode -> ONLY for GLIDE64 & MK2
+        # Widescreen Mode
         mupen_ratio = self.config.get('mupen64plus_ratio')
         ratio = self.config.get('ratio')
 
@@ -206,14 +226,17 @@ class Mupen64Plus(Mupen64PlusControllersMixin, Emulator):
             adjust_aspect = '1'
             aspect = '1'
             aspect_ratio = '2'
+            rice_aspect_ratio = '2'
         elif mupen_ratio == '4/3' or (not mupen_ratio and ratio == '4/3'):
             adjust_aspect = '0'
             aspect = '0'
             aspect_ratio = '1'
+            rice_aspect_ratio = '1'
         else:
             adjust_aspect = '-1'
             aspect = '-1'
             aspect_ratio = '3'
+            rice_aspect_ratio = '1'
 
         # Glide64mk2.: Adjust screen aspect for wide screen mode: -1=Game default, 0=disable. 1=enable
         ini_config.set('Video-Glide64mk2', 'adjust_aspect', adjust_aspect)
@@ -221,6 +244,8 @@ class Mupen64Plus(Mupen64PlusControllersMixin, Emulator):
         ini_config.set('Video-Glide64mk2', 'aspect', aspect)
         # GLideN64.: Screen aspect ratio (0=stretch, 1=force 4:3, 2=force 16:9, 3=adjust)
         ini_config.set('Video-GLideN64', 'AspectRatio', aspect_ratio)
+        # Rice.: Screen aspect ratio (0=stretch, 1=force 4:3, 2=force 16:9)
+        ini_config.set('Video-Rice', 'AspectRatio', rice_aspect_ratio)
 
         # Textures Mip-Mapping (Filtering)
         match mipmapping := self.config.get('mupen64plus_Mipmapping', '0'):

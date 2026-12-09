@@ -3,17 +3,17 @@ msgstr ""
 "Project-Id-Version: controlcenter\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-01-02 21:32+0000\n"
-"PO-Revision-Date: 2026-09-30 10:41+0000\n"
+"PO-Revision-Date: 2026-12-05 18:27+0000\n"
 "Last-Translator: \n"
 "Language-Team: French\n"
 "Language: fr\n"
+"Plural-Forms: nplurals=2; plural=n > 1;\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=n > 1;\n"
 "X-Loco-Source-Locale: de_DE\n"
 "X-Loco-Parser: loco_parse_po\n"
-"X-Generator: Loco https://localise.biz/\n"
+"X-Generator: Loco https://localise.biz/"
 
 msgid "10 sec"
 msgstr "10 Sek."
@@ -24,8 +24,8 @@ msgstr "2 Sek."
 msgid "5 sec"
 msgstr "5 Sek."
 
-msgid "AC"
-msgstr "AC"
+msgid "Achievements"
+msgstr "Errungenschaften"
 
 msgid "Audio Output"
 msgstr "Audioausgabe"
@@ -36,26 +36,26 @@ msgstr "Audioprofil"
 msgid "Audio Source"
 msgstr "Audioquelle"
 
-msgid "Auto"
-msgstr "Automatisch"
-
-msgid "BCC screen"
-msgstr "BCC-Bildschirm"
-
-msgid "Balanced"
-msgstr "Ausgeglichen"
-
 msgid "Batocera"
 msgstr "Batocera"
 
 msgid "Battery"
 msgstr "Akku"
 
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
 msgid "Bright +"
 msgstr "Helligkeit +"
 
 msgid "Bright -"
 msgstr "Helligkeit -"
+
+msgid "Brightness"
+msgstr "Helligkeit"
+
+msgid "CPU"
+msgstr "CPU"
 
 msgid "CPU Temp:"
 msgstr "CPU-Temp.:"
@@ -66,38 +66,89 @@ msgstr "CPU:"
 msgid "Cancel"
 msgstr "Abbrechen"
 
+msgid "Capture"
+msgstr "Aufnahme"
+
 msgid "Close"
 msgstr "Schließen"
 
 msgid "Confirm"
 msgstr "Bestätigen"
 
-msgid "Default"
-msgstr "Standard"
+msgid "Control center screen"
+msgstr "Control-Center-Bildschirm"
+
+msgid "Duration"
+msgstr "Dauer"
+
+msgid "FSR"
+msgstr "FSR"
+
+msgid "Fan"
+msgstr "Lüfter"
+
+msgid "Fan +"
+msgstr "Lüfter +"
+
+msgid "Fan -"
+msgstr "Lüfter -"
+
+msgid "Fill"
+msgstr "Ausfüllen"
+
+msgid "Fit"
+msgstr "Einpassen"
+
+msgid "Frame Rate Limit"
+msgstr "Bildratenlimit"
 
 msgid "Free data storage:"
 msgstr "Freier Speicherplatz:"
 
+msgid "GPU"
+msgstr "GPU"
+
 msgid "Game"
 msgstr "Spiel"
+
+msgid "Gamescope"
+msgstr "Gamescope"
 
 msgid "Gun"
 msgstr "Pistole"
 
-msgid "High (60fps)"
-msgstr "Hoch (60fps)"
-
-msgid "High Perf"
-msgstr "Hohe Leistung"
-
 msgid "Immediately (with Control Center)"
 msgstr "Sofort (mit Control Center)"
+
+msgid "In-Game +"
+msgstr "Spiellautstärke +"
+
+msgid "In-Game -"
+msgstr "Spiellautstärke -"
+
+msgid "Integer"
+msgstr "Ganzzahlig"
+
+msgid "Keep Playing In Games"
+msgstr "Musik in Spielen weiterspielen"
+
+msgid "Kill emulator?"
+msgstr "Emulator zwangsweise beenden?"
 
 msgid "Kill it!"
 msgstr "Beenden!"
 
-msgid "Low (30fps)"
-msgstr "Niedrig (30fps)"
+msgid "Last clip"
+msgstr "Letzter Videoclip"
+
+msgid "Last shot"
+msgstr "Letzter Screenshot"
+
+msgid "Linear"
+msgstr "Linear"
+
+msgid "Load state"
+msgstr "Speicherstand laden"
 
 msgid "Manual"
 msgstr "Handbuch"
@@ -105,14 +156,44 @@ msgstr "Handbuch"
 msgid "Map"
 msgstr "Karte"
 
+msgid "Memory"
+msgstr "Arbeitsspeicher"
+
 msgid "Microphone"
 msgstr "Mikrofon"
 
-msgid "Mid (30fps)"
-msgstr "Mittel (30fps)"
+msgid "Monitor"
+msgstr "Bildschirm"
+
+msgid "Mouse Pointer"
+msgstr "Mauszeiger"
+
+msgid "Music"
+msgstr "Musik"
+
+msgid "Music +"
+msgstr "Musiklautstärke +"
+
+msgid "Music -"
+msgstr "Musiklautstärke -"
+
+msgid "Music In Games"
+msgstr "Musik in Spielen"
+
+msgid "Music Volume"
+msgstr "Musiklautstärke"
 
 msgid "Mute Sound"
 msgstr "Ton stummschalten"
+
+msgid "NIS"
+msgstr "NIS"
+
+msgid "Nearest"
+msgstr "Nächster Pixel"
+
+msgid "Network"
+msgstr "Netzwerk"
 
 msgid "Network IP address:"
 msgstr "Netzwerk-IP-Adresse:"
@@ -123,23 +204,74 @@ msgstr "Weiter"
 msgid "No Audio"
 msgstr "Kein Audio"
 
+msgid "No game running"
+msgstr "Kein Spiel aktiv"
+
 msgid "OFF"
 msgstr "AUS"
 
 msgid "ON"
 msgstr "AN"
 
+msgid "On battery"
+msgstr "Akkubetrieb"
+
+msgid "On battery +"
+msgstr "Akkubetrieb +"
+
+msgid "On battery -"
+msgstr "Akkubetrieb -"
+
+msgid "On charger"
+msgstr "Netzbetrieb"
+
+msgid "On charger +"
+msgstr "Netzbetrieb +"
+
+msgid "On charger -"
+msgstr "Netzbetrieb -"
+
 msgid "Outputs"
 msgstr "Ausgänge"
+
+msgid "Pause game"
+msgstr "Spiel pausieren"
+
+msgid "Performance"
+msgstr "Leistung"
+
+msgid "Pixel"
+msgstr "Pixel"
 
 msgid "Plane Mode"
 msgstr "Flugmodus"
 
+msgid "Plane mode"
+msgstr "Flugmodus"
+
+msgid "Platform Profile"
+msgstr "Plattformprofil"
+
+msgid "Playlist"
+msgstr "Wiedergabeliste"
+
 msgid "Power Mode"
 msgstr "Strom-Modus"
 
+msgid "Power Mode +"
+msgstr "Energiemodus +"
+
+msgid "Power Mode -"
+msgstr "Energiemodus -"
+
 msgid "Previous"
 msgstr "Zurück"
+
+msgid "Primary"
+msgstr "Primär"
+
+msgid "Progress"
+msgstr "Fortschritt"
 
 msgid "Quality"
 msgstr "Qualität"
@@ -150,29 +282,65 @@ msgstr "Schnellzugriff"
 msgid "Quit game"
 msgstr "Spiel beenden"
 
-msgid "Record"
-msgstr "Aufnehmen"
-
 msgid "Record All Screens"
 msgstr "Alle Bildschirme aufnehmen"
 
-msgid "Recording in progress"
-msgstr "Aufnahme läuft"
+msgid "Recording"
+msgstr "Aufnahme"
+
+msgid "Reset game"
+msgstr "Spiel zurücksetzen"
 
 msgid "Resolution:"
 msgstr "Auflösung:"
 
-msgid "Saver"
-msgstr "Sparmodus"
+msgid "SGSR"
+msgstr "SGSR"
+
+msgid "Save States"
+msgstr "Speicherstände"
+
+msgid "Save for system"
+msgstr "Für dieses System speichern"
+
+msgid "Save for this game"
+msgstr "Für dieses Spiel speichern"
+
+msgid "Save new state"
+msgstr "Neuen Speicherstand erstellen"
+
+msgid "Save state"
+msgstr "Speicherstand speichern"
+
+msgid "Scaling"
+msgstr "Skalierung"
 
 msgid "Screenshot"
 msgstr "Screenshot"
 
+msgid "Secondary"
+msgstr "Sekundär"
+
 msgid "Select"
 msgstr "Auswählen"
 
-msgid "Stuck emulator?"
-msgstr "Emulator hängt?"
+msgid "Sharpness"
+msgstr "Schärfe"
+
+msgid "Sharpness +"
+msgstr "Schärfe +"
+
+msgid "Sharpness -"
+msgstr "Schärfe -"
+
+msgid "Source"
+msgstr "Quelle"
+
+msgid "Storage"
+msgstr "Speicherplatz"
+
+msgid "Stretch"
+msgstr "Strecken"
 
 msgid "System"
 msgstr "System"
@@ -180,8 +348,23 @@ msgstr "System"
 msgid "System (Default)"
 msgstr "System (Standard)"
 
+msgid "System + Mic"
+msgstr "System + Mikrofon"
+
+msgid "TDP"
+msgstr "TDP"
+
+msgid "TDP +"
+msgstr "TDP +"
+
+msgid "TDP -"
+msgstr "TDP -"
+
 msgid "Take screenshot"
 msgstr "Screenshot aufnehmen"
+
+msgid "Temperature"
+msgstr "Temperatur"
 
 msgid "Toggle"
 msgstr "Umschalten"
@@ -189,14 +372,20 @@ msgstr "Umschalten"
 msgid "Touch keyboard"
 msgstr "Bildschirmtastatur"
 
-msgid "Ultra (60fps)"
-msgstr "Ultra (60fps)"
+msgid "Up Next"
+msgstr "Als Nächstes"
 
-msgid "Video Output"
-msgstr "Videoausgabe"
+msgid "Upscale Filter"
+msgstr "Hochskalierungsfilter"
 
 msgid "Vol +"
 msgstr "Vol +"
 
 msgid "Vol -"
 msgstr "Vol -"
+
+msgid "Volume"
+msgstr "Lautstärke"
+
+msgid "Wi-Fi"
+msgstr "WLAN"

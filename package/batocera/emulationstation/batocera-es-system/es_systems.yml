@@ -1087,8 +1087,10 @@ pcw:
   release: 1985
   hardware: computer
   comment_en: |
-    Requires MAME BIOS files pcw8256.zip (and pcw9512.zip for the 9512 model).
-    Games are floppy disk images (.dsk). Most games are self-booting and don't require a separate system disk.
+    Games are floppy disk images (.dsk), or .m3u playlists for multi-disk games.
+    The default core, libretro/zesarpcw, needs no BIOS.
+    The MAME cores require MAME BIOS files pcw8256.zip (and pcw9512.zip for the 9512 model).
+    Most games are self-booting and don't require a separate system disk.
 
 msx1:
   name: MSX1
@@ -1369,7 +1371,7 @@ msxturbor:
   manufacturer: Microsoft
   release: 1990
   hardware: computer
-  platform: msxturbor
+  platform: msx2turbor
 
 mz2000:
   name:       Sharp MZ-2000
@@ -1944,6 +1946,7 @@ halflife:
 
     * Half-Life, including Blue Shift and Opposing Force.
     * Deathmatch Classic.
+    * Counter-Strike 1.6.
     * Several other mods: https://github.com/FWGS/hlsdk-xash3d/blob/mobile_hacks/dlls/moddef.h
 
     Installation:
@@ -1959,6 +1962,7 @@ halflife:
 
     * Half-Life, incluindo Blue Shift e Opposing Force.
     * Deathmatch Clássico.
+    * Counter-Strike 1.6.
     * Vários outros mods: https://github.com/FWGS/hlsdk-xash3d/blob/mobile_hacks/dlls/moddef.h
 
     Instalação:
@@ -2081,97 +2085,85 @@ model3:
 
     Put your model3 roms in this directory.
 
-    Rom files must have a ".zip" extension from the latest MAME ROM set (currently 0.245).
+    Roms are .zip or .7z files from a MAME romset.
+    Keisho checks the CRC of every chip, not the file names, so a merged set holds all the revisions of a game.
+    A clone set needs its parent's archive beside it.
 
-    Files inside the .zip must match the board rom & CRC info expected of the emulator or they will not work.
-    Each .zip file must contain only one compressed rom and be named correctly for compatibility.
-    Specific rom details can be found in the emulators games.xml file.
+    The Emulator:
+    -------------
 
-    Note: The Raspberry Pi4 is limited to 720x576 or 720x480 with decorations & hud disabled.
-
-    Game Compatibility:
-    -------------------
-
-    Game compatibility can be found here - https://www.supermodel3.com/About.html
-
-    The Configuration File:
-    -----------------------
-
-    The configuration file, Supermodel.ini, located in the Config folder (/system/configs/supermodel/), which stores input settings as well as most of what can be set on the command line.
-
-    Audio:
-    ------
-
-    Sound and music volume can be adjusted during run-time using the F9-F12 keys.
-    Volume settings can be specified in the configuration file as well, globally for all games or tailored on a game-by-game basis.
+    Keisho emulates Sega Model 1, 2 and 3 - https://github.com/Keisho-Emu/Keisho
+    Its settings menu opens with the ES menu hotkey (F10), and its options are also in the ES game options.
+    The configuration file is keisho.ini in /system/configs/keisho/.
 
     Save States And Non-Volatile Memory:
     ------------------------------------
 
-    Save states are fully supported. Up to 10 different slots can be selected with keyboard - F6. To save and restore states, press F5 and F7.
-    State files are saved in the Saves folder (/saves/supermodel/), which must exist in order for save operations to succeed.
-    Non-volatile memory (NVRAM) consists of battery-backed backup RAM (typically used for high score data) and an EEPROM (machine settings).
-    It is saved to the NVRAM folder (/system/configs/supermodel/NVRAM/) each time Supermodel exits and is re-loaded at start-up.
-    Save states will also save and overwrite NVRAM data.
-    If you alter any machine settings, loading an earlier state will return them to their former configuration.
-    Be sure to save these files for future use.
+    Save states use the ES save and load hotkeys (F6 and F7) and are kept in /saves/model3/keisho/states/.
+    The NVRAM (high scores and machine settings) is saved to /saves/model3/keisho/ each time a game exits.
+    Supermodel's NVRAM files are moved there on the first launch.
+    Supermodel's save states can't be loaded and are left in /saves/supermodel/ for you to delete accordingly.
 
-    Emulation Exit
-    --------------
+    Audio:
+    ------
 
-    Configuration is set as Select & Start controller buttons.
+    Games built for four speakers can play on a 4-channel output with the Surround option.
+  comment_fr: |
+    ## SEGA MODEL 3 INFORMATIONS IMPORTANTES ##
 
-    Troubleshooting:
-    ----------------
+    Placez vos roms model3 dans ce répertoire.
 
-    See the Supermodel FAQ here - https://www.supermodel3.com/FAQ.html
+    Les roms sont des fichiers .zip ou .7z issus d'un romset MAME.
+    Keisho vérifie le CRC de chaque puce, pas les noms des fichiers, donc un set merged contient toutes les révisions d'un jeu.
+    Un set clone a besoin de l'archive de son parent à côté de lui.
+
+    L'émulateur :
+    -------------
+
+    Keisho émule les Sega Model 1, 2 et 3 - https://github.com/Keisho-Emu/Keisho
+    Son menu de réglages s'ouvre avec le raccourci menu d'ES (F10), et ses options sont aussi dans les options de jeu d'ES.
+    Le fichier de configuration est keisho.ini dans /system/configs/keisho/.
+
+    Sauvegardes instantanées et mémoire non volatile :
+    --------------------------------------------------
+
+    Les sauvegardes instantanées utilisent les raccourcis de sauvegarde et de chargement d'ES (F6 et F7) et sont gardées dans /saves/model3/keisho/states/.
+    La NVRAM (meilleurs scores et réglages de la machine) est enregistrée dans /saves/model3/keisho/ à chaque fois qu'un jeu se ferme.
+    Les fichiers NVRAM de Supermodel y sont déplacés au premier lancement.
+    Les sauvegardes instantanées de Supermodel ne peuvent pas être chargées et restent dans /saves/supermodel/, à supprimer selon vos besoins.
+
+    Audio :
+    -------
+
+    Les jeux conçus pour quatre haut-parleurs peuvent jouer sur une sortie 4 canaux avec l'option Surround.
   comment_br: |
     ## SEGA MODEL 3 INFORMAÇÕES IMPORTANTES ##
 
     Coloque suas roms model3 neste diretório.
 
-    Os arquivos de rom devem ter a extensão ".zip" da romset do mame versão 0.220.
+    As roms são arquivos .zip ou .7z de uma romset do MAME.
+    O Keisho verifica o CRC de cada chip, não os nomes dos arquivos, então uma romset merged contém todas as revisões de um jogo.
+    Uma romset clone precisa do arquivo do jogo pai ao lado.
 
-    Isso permite que o emulador Supermodel use roms compactados.
-    Os arquivos dentro do .zip devem corresponder às informações de rom e CRC da placa esperadas do emulador ou não funcionarão.
-    Cada arquivo .zip deve conter apenas uma rom compactada e ser nomeado corretamente ser compatível.
+    O Emulador:
+    -----------
 
-    Compatibilidade do jogo:
-    -------------------
+    O Keisho emula o Sega Model 1, 2 e 3 - https://github.com/Keisho-Emu/Keisho
+    O menu de configurações abre com a tecla de atalho de menu do ES (F10), e as opções também estão nas opções de jogo do ES.
+    O arquivo de configuração é o keisho.ini em /system/configs/keisho/.
 
-    A compatibilidade do jogo pode ser encontrada aqui - https://www.supermodel3.com/About.html
+    Estados salvos e memória não volátil:
+    -------------------------------------
 
-    Arquivo de configuração:
-    -----------------------
-
-    O arquivo de configuração, Supermodel.ini, está localizado na pasta Config (/system/configs/supermodel/), ele armazena as configurações de entrada, bem como a maior parte do que pode ser definido via linha de comando.
+    Os estados salvos usam as teclas de atalho de salvar e carregar do ES (F6 e F7) e ficam em /saves/model3/keisho/states/.
+    A NVRAM (recordes e configurações da máquina) é salva em /saves/model3/keisho/ cada vez que um jogo é fechado.
+    Os arquivos NVRAM do Supermodel são movidos para lá na primeira execução.
+    Os estados salvos do Supermodel não podem ser carregados e ficam em /saves/supermodel/ para você apagar se quiser.
 
     Áudio:
     ------
 
-    O volume do som e da música pode ser ajustado durante o tempo de execução usando as teclas F9 e F12.
-    As configurações de volume também podem ser especificadas no arquivo de configuração, globalmente para todos os jogos ou personalizadas para cada jogo.
-
-    Salvar estados e memória não volátil:
-    ------------------------------------
-
-    Os estados de salvamento são totalmente suportados. Até 10 espaços diferentes podem ser selecionados com o teclado via F6. Para salvar e restaurar estados, pressione F5 e F7.
-    Os arquivos de estado são salvos na pasta de Saves (/saves/supermodel/), que deve existir para que as operações de salvamento sejam bem-sucedidas.
-    A memória não volátil (NVRAM) consiste em uma RAM de backup com bateria (normalmente usada para dados de alta pontuação) e uma EEPROM (configurações da máquina).
-    Ele é salvo na pasta NVRAM (/system/configs/supermodel/NVRAM/) cada vez que o Supermodel é fechado e é recarregado na inicialização.
-    Os estados de salvamento também salvarão e substituirão os dados NVRAM.
-    Se você alterar qualquer configuração da máquina, e carregar um estado anterior, isto fará com que ela retorne à configuração anterior.
-    Certifique-se de salvar esses arquivos para uso futuro.
-
-    Saída de emulação
-    --------------
-
-    A configuração é definida como os botões Select & Start do controlador.
-
-    Solução de problemas:
-    ----------------
-
-    Veja as Perguntas e dúvidas mais frequentes sobre supermodelos aqui - https://www.supermodel3.com/FAQ.html
+    Jogos feitos para quatro alto-falantes podem tocar em uma saída de 4 canais com a opção Surround.
 
 mugen:
   name:       MUGEN
@@ -2284,6 +2276,18 @@ cassettevision:
   release: 1981
   hardware: console
 
+colortvgame:
+  name:       Color TV-Game
+  manufacturer: Nintendo
+  release: 1977
+  hardware: console
+  comment_en: |
+    Color TV-Game Simulator has its games built in, so no ROMs or BIOS are needed.
+    The .ctg files here only select a game. Delete this folder to restore them.
+  comment_fr: |
+    Color TV-Game Simulator contient ses jeux, aucune ROM ni BIOS n'est nécessaire.
+    Les fichiers .ctg présents ici sélectionnent seulement un jeu. Supprimez ce dossier pour les restaurer.
+
 sonicretro:
   name:       Sonic Retro Engine
   manufacturer: Sega
@@ -2339,6 +2343,13 @@ sonicretro:
 
     A opção do menu de desenvolvimento é necessária para executar modificações (mods).
 
+model1:
+  name: Model 1
+  manufacturer: Sega
+  release: 1992
+  hardware: arcade
+  platform: model1, arcade
+
 model2:
   name: Model 2
   manufacturer: Sega
@@ -2377,8 +2388,13 @@ cdi:
   hardware: console
   comment_en: |
           Requires MAME BIOS file cdimono1.zip
+          OpenCDI needs vmpega.rom for Digital Video (FMV) games
+  comment_fr: |
+          Nécessite le fichier de BIOS MAME cdimono1.zip
+          OpenCDI nécessite le fichier vmpega.rom pour les jeux Digital Video (FMV)
   comment_br: |
           Requer o arquivo cdimono1.zip da BIOS do MAME
+          O OpenCDI requer o arquivo vmpega.rom para jogos Digital Video (FMV)
 
 advision:
   name:       Adventure Vision
@@ -3040,57 +3056,37 @@ hikaru:
     ## HIKARU IMPORTANT INFO ##
     ---------------------------------
 
-    You can now play Sega Hikaru games using Mame or Demul (with WINE).
-    The emulators are still work in progress for Hikaru games so mileage will vary.
+    You can now play Sega Hikaru games using Odin.
+    The emulator is still work in progress for Hikaru games so mileage will vary.
     Zipped roms should be stored in the appropriate hikaru directory compatible with MAME 0.284 or later.
+    The hikaru.zip and mie.zip BIOS files go in the bios directory, jvs13551.zip is optional.
 
-    Performance depends on your x86_64 system hardware.
+    Performance depends on your system hardware.
     If you get audio stuttering & slow music, your system isn't performant enough to run this system.
 
-    Note: Your graphics card requires Vulkan drivers for Demul to work.
-
-    -----------------
-    Demul First Start
-    -----------------
-
-    You need to run a ROM at least once AND be connected to the internet.
-    This creates the directory structure & installs the associated Windows libraries for WINE.
-
-    Note: It may take some minutes before the game starts with the first use, this is NORMAL!
-    *** Please be patient as it can take up to 2 minutes depending on your internet connection speed ***
-
-    -----------------
-    Demul Controllers
-    -----------------
-
-    Currently controllers cannot be configured using the desktop app.
-    This is a limitation of the Demul app under Wine but also a known buggy pad plugin, even under Windows.
-    Currently we map 2 players using the emulators default keyboard configuration using evmapy.
-
     ------------------
-    Demul Service Menu
+    Odin Service Menu
     ------------------
 
-    Note: Keyboard required.
-    You can access the Service Menu using F4 and then use F2 to navigate with F4 to select.
+    Hold Hotkey and press the right stick for TEST, or the left stick for SERVICE.
+    With the SERVICE AND TEST BUTTONS option on, the stick alone is enough.
+    On a keyboard, TEST is 0 and SERVICE is 9.
+    Virtual-On: Hotkey and R1 put the card in or take it out (F6 on a keyboard).
 
-    ---------------------
-    Demul Compatible ROMs
-    ---------------------
+    --------------------
+    Odin Compatible ROMs
+    --------------------
 
-    Demul has a specific list of currently compatible roms:
+    Odin has a specific list of currently compatible roms:
 
     airtrix: Air Trix (Rev. A)
     airtrixo: Air Trix (original)
     braveff: Brave Firefighters
-    hikcheck: Hikaru Check ROM BD
     pharrier: Planet Harriers (Rev. A)
     swracer: Star Wars: Racer Arcade
     sgnascar: NASCAR Arcade (Rev. A)
     sgnascaro: NASCAR Arcade (original)
     von4: Cyber Troopers Virtual-On 4: Force (Rev. E)
-
-    With both MAME and Demul you should be able to play a good collection of games.
 
     Enjoy Sega Hikaru games under Linux!
 
@@ -3105,45 +3101,30 @@ gaelco:
     ## GAELCO IMPORTANT INFO ##
     ---------------------------------
 
-    You can now play Sega Gaelco games using Mame or Demul (with WINE).
+    You can now play Gaelco games using Odin or Mame.
     The emulators are still work in progress for Gaelco games so mileage will vary.
     Zipped roms should be stored in the appropriate gaelco directory compatible with MAME 0.284 or later.
+    Radikal Bikers, Football Power, Speed Up and Surf Planet need the tms32031.zip BIOS set in /userdata/bios.
+    Rolling Extreme needs MAME's roe.ic17 (CRC 30f51686): the older dump (CRC a52bf5a1) fails the game's own check.
 
-    Performance depends on your x86_64 system hardware.
+    Performance depends on your system hardware.
     If you get audio stuttering & slow music, your system isn't performant enough to run this system.
 
-    Note: Your graphics card requires Vulkan drivers for Demul to work.
-
-    -----------------
-    Demul First Start
-    -----------------
-
-    You need to run a ROM at least once AND be connected to the internet.
-    This creates the directory structure & installs the associated Windows libraries for WINE.
-
-    Note: It may take some minutes before the game starts with the first use, this is NORMAL!
-    *** Please be patient as it can take up to 2 minutes depending on your internet connection speed ***
-
-    -----------------
-    Demul Controllers
-    -----------------
-
-    Currently controllers cannot be configured using the desktop app.
-    This is a limitation of the Demul app under Wine but also a known buggy pad plugin, even under Windows.
-    Currently we map 2 players using the emulators default keyboard configuration using evmapy.
-
     ------------------
-    Demul Service Menu
+    Odin Service Menu
     ------------------
 
-    Note: Keyboard required.
-    You can access the Service Menu using F4 and then use F2 to navigate with F4 to select.
+    Hold Hotkey and press the right stick for TEST, or the left stick for SERVICE.
+    With the SERVICE AND TEST BUTTONS option on, the stick alone is enough.
+    On a keyboard, TEST is 0 and SERVICE is 9.
+    In Gaelco Football and Football Power the right stick kicks: pull it back first to lift the ball.
+    Rolling Extreme learns its handlebar at each start: turn it to both ends.
 
-    ---------------------
-    Demul Compatible ROMs
-    ---------------------
+    --------------------
+    Odin Compatible ROMs
+    --------------------
 
-    Demul has a specific list of currently compatible roms:
+    Odin has a specific list of currently compatible roms:
 
     atvtrack: ATV Track (set 1)
     atvtracka: ATV Track (set 2)
@@ -3151,10 +3132,50 @@ gaelco:
     smashdrv: Smashing Drive (World)
     smashdrvb: Smashing Drive (UK)
     smashdrvs: Smashing Drive (Spain, Portugal)
+    radikalb: Radikal Bikers
+    radikalba: Radikal Bikers (Atari license)
+    footbpow14: Football Power (version 1.4)
+    footbpow12: Football Power (version 1.2)
+    footbpow11: Football Power (version 1.1)
+    footbpow: Football Power (version 4.6, prototype)
+    speedup: Speed Up (version 2.20)
+    speedup21: Speed Up (version 2.10)
+    speedup20: Speed Up (version 2.00, 18 February)
+    speedup20a: Speed Up (version 2.00, 17 February)
+    speedup12: Speed Up (version 1.20)
+    speedup10: Speed Up (version 1.00)
+    surfplnt: Surf Planet (version 4.1)
+    surfplnt40: Surf Planet (version 4.0)
+    surfplnt31: Surf Planet (version 3.1)
+    surfplnt30: Surf Planet (version 3.0)
+    surfplnt20: Surf Planet (version 2.0)
+    surfplnt12: Surf Planet (version 1.2)
+    surfplnt10: Surf Planet (version 1.0)
+    rollext: Rolling Extreme
 
-    With both MAME and Demul you should be able to play a good collection of games.
+    With both Odin and MAME you should be able to play a good collection of games.
 
-    Enjoy Sega Gaelco games under Linux!
+    --------------------------------------------
+    Gaelco Loader (PC-based games, x86_64 only)
+    --------------------------------------------
+
+    Tokyo Cop, Ring Riders and Championship Tuning Race ran on Gaelco PC
+    hardware and are not emulated - Gaelco Loader runs the original Linux
+    game directly from its MAME hard-disk (CHD) image, so these three only
+    work on x86_64 systems.
+
+    Put the game's CHD in the gaelco folder and choose Gaelco Loader as its
+    emulator:
+
+      rriders.chd  - Ring Riders
+      tokyocop.chd - Tokyo Cop
+      tuningrc.chd - Championship Tuning Race
+
+    High scores and settings are kept in saves/gaelco/<game>.
+
+    The games run fullscreen by default.
+
+    Enjoy Gaelco games under Linux!
 
 cave3rd:
   name: Cave CV1000
@@ -3265,12 +3286,15 @@ xbox360:
   comment_en: |
     Xenia and Xenia Canary run under WINE and require Vulkan 1.3+. An internet connection is needed to create the initial WINE bottle.
     Xenia Edge is a native Linux port — no WINE required, uses Vulkan directly.
+    With Xenia Edge, game packages (STFS files starting with LIVE, CON or PIRS, not DLC or title updates) can be renamed to end with .stfs and launched directly. XBLIG games need the XNA Title Update installed first.
   comment_fr: |
     Xenia et Xenia Canary fonctionnent sous WINE et nécessitent Vulkan 1.3+. Une connexion Internet est requise pour créer la bouteille WINE initiale.
     Xenia Edge est un portage Linux natif — pas de WINE, utilise Vulkan directement.
+    Avec Xenia Edge, les paquets de jeux (fichiers STFS commençant par LIVE, CON ou PIRS, hors DLC et mises à jour) peuvent être renommés pour se terminer par .stfs et lancés directement. Les jeux XBLIG nécessitent d'avoir installé la XNA Title Update au préalable.
   comment_br: |
     Xenia e Xenia Canary rodam em WINE e requerem Vulkan 1.3+. Uma conexão com a internet é necessária para criar a garrafa WINE inicial.
     Xenia Edge é um port Linux nativo — sem WINE, usa Vulkan diretamente.
+    Com o Xenia Edge, pacotes de jogos (arquivos STFS que começam com LIVE, CON ou PIRS, exceto DLC e atualizações) podem ser renomeados para terminar com .stfs e iniciados diretamente. Os jogos XBLIG precisam da XNA Title Update instalada antes.
 
     Nota: É necessária uma ligação à Internet para criar a garrafa de WINE inicial.
 
@@ -4075,6 +4099,7 @@ namco3xx:
   manufacturer: Namco
   release: 2007
   hardware: arcade
+  platform: namco, arcade
 
 vis:
   name: Tandy Video Information System
@@ -4717,6 +4742,51 @@ lindbergh:
   comment_br: |
     Para mais informações: https://wiki.batocera.org/systems:lindbergh
 
+rawthrills:
+  name: Raw Thrills
+  manufacturer: Raw Thrills
+  release: 2018
+  hardware: arcade
+  platform: rawthrills, arcade
+  comment_en: |
+    Raw Thrills PC-based arcade games, run with their own Linux programs.
+
+    Game                       Folder contents                     Launch file
+    ----                     | ---------------                   | -----------
+    Halo: Fireteam Raven     | pm/g7/halo (v3.11, unencrypted)    | Halo Fireteam Raven.game
+
+    Put each game in its own folder with an empty launch file beside the pm folder, e.g.
+    Halo Fireteam Raven/pm/g7/halo/game
+    Halo Fireteam Raven/pm/g7/halo/halo.so
+    Halo Fireteam Raven/Halo Fireteam Raven.game
+    A folder packed as Halo Fireteam Raven.squashfs works too.
+    Name the launch file or squashfs after the game: ES shows that name as the title.
+
+    Halo needs the decrypted v3.11 program (game and halo.so); the HASP-locked cabinet program does not run.
+
+    Controls: right or left stick aims, R2 fires, L2 throws a grenade, R1 reloads, Start joins, L3 opens the operator menu.
+    Light guns: the trigger fires, the right button reloads, button 2 throws a grenade, the middle button joins.
+    F1 opens OpenRaven's settings. Settings are kept in system/configs/openraven, cabinet data in saves/rawthrills.
+  comment_fr: |
+    Jeux d'arcade Raw Thrills sur base PC, lancés avec leurs propres programmes Linux.
+
+    Jeu                        Contenu du dossier                  Fichier de lancement
+    ----                     | ---------------                   | -----------
+    Halo: Fireteam Raven     | pm/g7/halo (v3.11, non chiffré)    | Halo Fireteam Raven.game
+
+    Placez chaque jeu dans son propre dossier avec un fichier de lancement vide à côté du dossier pm, par exemple :
+    Halo Fireteam Raven/pm/g7/halo/game
+    Halo Fireteam Raven/pm/g7/halo/halo.so
+    Halo Fireteam Raven/Halo Fireteam Raven.game
+    Un dossier compressé en Halo Fireteam Raven.squashfs fonctionne aussi.
+    Nommez le fichier de lancement ou le squashfs d'après le jeu : ES affiche ce nom comme titre.
+
+    Halo a besoin du programme v3.11 déchiffré (game et halo.so) ; le programme de la borne verrouillé par HASP ne fonctionne pas.
+
+    Commandes : le stick droit ou gauche vise, R2 tire, L2 lance une grenade, R1 recharge, Start rejoint la partie, L3 ouvre le menu opérateur.
+    Pistolets : la gâchette tire, le bouton droit recharge, le bouton 2 lance une grenade, le bouton du milieu rejoint la partie.
+    F1 ouvre les réglages d'OpenRaven. Les réglages sont dans system/configs/openraven, les données de la borne dans saves/rawthrills.
+
 oricatmos:
   name: Oric Atmos
   manufacturer: Tangerine Computer Systems
@@ -4861,6 +4931,188 @@ namco22:
   platform: namco, arcade
   comment_en: |
     Add your MAME compatible Namco System 22 roms here.
+
+zn1:
+  name: Sony ZN-1
+  manufacturer: Sony / Capcom
+  release: 1995
+  hardware: arcade
+  platform: sony, capcom, arcade
+  comment_en: |
+    Add your MAME compatible Sony ZN-1 roms here: the Capcom, Acclaim, Atlus, Eighting / Raizing, Time Warner and Video System games.
+    Put the BIOS set for the game's board (coh1000c.zip, coh1000a.zip, coh1000w.zip, coh1001l.zip, coh1002e.zip or coh1002v.zip) in /userdata/bios.
+    Games run with ArcadeDuck, with MAME as the alternative.
+  comment_fr: |
+    Ajoutez ici vos roms Sony ZN-1 compatibles MAME : les jeux Capcom, Acclaim, Atlus, Eighting / Raizing, Time Warner et Video System.
+    Placez le BIOS correspondant à la carte du jeu (coh1000c.zip, coh1000a.zip, coh1000w.zip, coh1001l.zip, coh1002e.zip ou coh1002v.zip) dans /userdata/bios.
+    Les jeux tournent avec ArcadeDuck, avec MAME comme alternative.
+
+zn2:
+  name: Sony ZN-2
+  manufacturer: Sony / Capcom
+  release: 1997
+  hardware: arcade
+  platform: sony, capcom, arcade
+  comment_en: |
+    Add your MAME compatible Capcom ZN-2 roms here.
+    Put the coh3002c.zip BIOS set in /userdata/bios.
+    Games run with ArcadeDuck, with MAME as the alternative.
+  comment_fr: |
+    Ajoutez ici vos roms Capcom ZN-2 compatibles MAME.
+    Placez le BIOS coh3002c.zip dans /userdata/bios.
+    Les jeux tournent avec ArcadeDuck, avec MAME comme alternative.
+
+namco11:
+  name: Namco System 11
+  manufacturer: Namco
+  release: 1994
+  hardware: arcade
+  platform: namco, arcade
+  comment_en: |
+    Add your MAME compatible Namco System 11 roms here.
+    Put the namcoc76.zip BIOS set in /userdata/bios.
+    Games run with ArcadeDuck, with MAME as the alternative.
+  comment_fr: |
+    Ajoutez ici vos roms Namco System 11 compatibles MAME.
+    Placez le BIOS namcoc76.zip dans /userdata/bios.
+    Les jeux tournent avec ArcadeDuck, avec MAME comme alternative.
+
+namco12:
+  name: Namco System 12
+  manufacturer: Namco
+  release: 1997
+  hardware: arcade
+  platform: namco, arcade
+  comment_en: |
+    Add your MAME compatible Namco System 12 roms here.
+    The board BIOS is part of each game set.
+    Games run with ArcadeDuck, with MAME as the alternative.
+  comment_fr: |
+    Ajoutez ici vos roms Namco System 12 compatibles MAME.
+    Le BIOS de la carte est inclus dans chaque romset.
+    Les jeux tournent avec ArcadeDuck, avec MAME comme alternative.
+
+taitofx1:
+  name: Taito FX-1
+  manufacturer: Taito
+  release: 1995
+  hardware: arcade
+  platform: taito, arcade
+  comment_en: |
+    Add your MAME compatible Taito FX-1 roms here.
+    Put the coh1000t.zip BIOS set in /userdata/bios.
+    Games run with ArcadeDuck, with MAME as the alternative.
+  comment_fr: |
+    Ajoutez ici vos roms Taito FX-1 compatibles MAME.
+    Placez le BIOS coh1000t.zip dans /userdata/bios.
+    Les jeux tournent avec ArcadeDuck, avec MAME comme alternative.
+
+taitognet:
+  name: Taito G-Net
+  manufacturer: Taito
+  release: 1998
+  hardware: arcade
+  platform: taito, arcade
+  comment_en: |
+    Add your MAME compatible Taito G-Net roms here.
+    Each game is a CHD; keep it in its set folder (e.g. raycris/raycris.chd).
+    Put the BIOS set for the game's board (coh3002t.zip, or coh1002t.zip for the ZN-1 based card) in /userdata/bios.
+    Games run with ArcadeDuck, with MAME as the alternative.
+  comment_fr: |
+    Ajoutez ici vos roms Taito G-Net compatibles MAME.
+    Chaque jeu est un CHD ; gardez-le dans le dossier de son set (ex. raycris/raycris.chd).
+    Placez le BIOS correspondant à la carte du jeu (coh3002t.zip, ou coh1002t.zip pour la carte basée sur le ZN-1) dans /userdata/bios.
+    Les jeux tournent avec ArcadeDuck, avec MAME comme alternative.
+
+tecmotps:
+  name: Tecmo TPS
+  manufacturer: Tecmo
+  release: 1997
+  hardware: arcade
+  platform: tecmo, arcade
+  comment_en: |
+    Add your MAME compatible Tecmo TPS roms here.
+    Put the coh1002m.zip BIOS set in /userdata/bios.
+    Games run with ArcadeDuck, with MAME as the alternative.
+  comment_fr: |
+    Ajoutez ici vos roms Tecmo TPS compatibles MAME.
+    Placez le BIOS coh1002m.zip dans /userdata/bios.
+    Les jeux tournent avec ArcadeDuck, avec MAME comme alternative.
+
+konamigv:
+  name: Konami GV
+  manufacturer: Konami
+  release: 1995
+  hardware: arcade
+  platform: konami, arcade
+  comment_en: |
+    Add your MAME compatible Konami GV roms here.
+    Put the konamigv.zip BIOS set in /userdata/bios.
+    Games run with ArcadeDuck, with MAME as the alternative.
+  comment_fr: |
+    Ajoutez ici vos roms Konami GV compatibles MAME.
+    Placez le BIOS konamigv.zip dans /userdata/bios.
+    Les jeux tournent avec ArcadeDuck, avec MAME comme alternative.
+
+konamigq:
+  name: Konami GQ
+  manufacturer: Konami
+  release: 1995
+  hardware: arcade
+  platform: konami, arcade
+  comment_en: |
+    Add your MAME compatible Konami GQ roms here.
+    The board BIOS is part of each game set.
+    Games run with ArcadeDuck, with MAME as the alternative.
+  comment_fr: |
+    Ajoutez ici vos roms Konami GQ compatibles MAME.
+    Le BIOS de la carte est inclus dans chaque romset.
+    Les jeux tournent avec ArcadeDuck, avec MAME comme alternative.
+
+namco10:
+  name: Namco System 10
+  manufacturer: Namco
+  release: 2000
+  hardware: arcade
+  platform: namco, arcade
+  comment_en: |
+    Add your MAME compatible Namco System 10 roms here.
+    The board needs no separate BIOS.
+    Games run with ArcadeDuck, with MAME as the alternative.
+  comment_fr: |
+    Ajoutez ici vos roms Namco System 10 compatibles MAME.
+    La carte n'a pas besoin de BIOS séparé.
+    Les jeux tournent avec ArcadeDuck, avec MAME comme alternative.
+
+konami573:
+  name: Konami System 573
+  manufacturer: Konami
+  release: 1997
+  hardware: arcade
+  platform: konami, arcade
+  comment_en: |
+    Add your MAME compatible Konami System 573 roms here, with each game's CHD in a folder named after the set.
+    Put the sys573.zip BIOS set in /userdata/bios.
+    Games run with ArcadeDuck, with MAME as the alternative.
+  comment_fr: |
+    Ajoutez ici vos roms Konami System 573 compatibles MAME, avec le CHD de chaque jeu dans un dossier portant le nom du romset.
+    Placez le BIOS sys573.zip dans /userdata/bios.
+    Les jeux tournent avec ArcadeDuck, avec MAME comme alternative.
+
+konamitwinkle:
+  name: Konami Twinkle
+  manufacturer: Konami
+  release: 1999
+  hardware: arcade
+  platform: konami, arcade
+  comment_en: |
+    Add your MAME compatible Konami Twinkle (beatmania IIDX) roms here, with each game's CHDs in a folder named after the set.
+    Put the gq863.zip BIOS set in /userdata/bios.
+    Games run with ArcadeDuck, with MAME as the alternative.
+  comment_fr: |
+    Ajoutez ici vos roms Konami Twinkle (beatmania IIDX) compatibles MAME, avec les CHD de chaque jeu dans un dossier portant le nom du romset.
+    Placez le BIOS gq863.zip dans /userdata/bios.
+    Les jeux tournent avec ArcadeDuck, avec MAME comme alternative.
 
 bennugd:
   name: Bennu Game Development

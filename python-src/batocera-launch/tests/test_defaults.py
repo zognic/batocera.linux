@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -11,7 +31,7 @@ from batocera_launch.paths import LAUNCH_DEFAULTS_DIR
 if TYPE_CHECKING:
     from pyfakefs.fake_filesystem import FakeFilesystem
 
-pytestmark = pytest.mark.usefixtures('fs')
+pytestmark = pytest.mark.usefixtures('fake_fs')
 
 _REAL_DEFAULTS_DIR = Path(__file__).resolve().parents[1] / 'resources' / 'defaults'
 
@@ -237,9 +257,9 @@ n64:
             'videomode': 'max-1920x1080',
         }
 
-    def test_real_defaults_resources(self, fs: FakeFilesystem) -> None:
-        fs.add_real_directory(_REAL_DEFAULTS_DIR, target_path=LAUNCH_DEFAULTS_DIR)  # pyright: ignore
-        fs.add_real_file(  # pyright: ignore
+    def test_real_defaults_resources(self, fake_fs: FakeFilesystem) -> None:
+        fake_fs.add_real_directory(_REAL_DEFAULTS_DIR, target_path=LAUNCH_DEFAULTS_DIR)  # pyright: ignore
+        fake_fs.add_real_file(  # pyright: ignore
             _REAL_DEFAULTS_DIR / 'config-x86_64.yml',
             target_path=LAUNCH_DEFAULTS_DIR / 'config-arch.yml',
         )

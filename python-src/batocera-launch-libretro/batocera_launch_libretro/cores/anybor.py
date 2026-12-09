@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
@@ -18,6 +38,22 @@ _ANYBOR_REMAP_VALUES: Final = {
 
 @cached_dataclass
 class AnyBOR(RACore):
+    @property
+    def rewind_granularity(self) -> int:
+        return 10
+
+    @property
+    def rewind_buffer_size(self) -> int:
+        return 256
+
+    def set_core_options(self, core_options: LibretroConfig, /) -> None:
+        # RetroArch's CRT SwitchRes is on for CRT output (the Batocera CRT Script sets
+        # global.retroarch.crt_switch_resolution); fit the image to a 4:3 TV there
+        crt = self.config.get_str('retroarch.crt_switch_resolution', '0') not in ('', '0')
+        core_options.set('anybor_crt_tv', 'On' if crt else 'Off')
+        portrait = crt and self.config.get_str('display.rotate') in ('1', '3')
+        core_options.set('anybor_os_screen_orientation', 'Vertical' if portrait else 'Horizontal')
+
     def set_config(self, custom_config: LibretroConfig, /) -> None:
         for pad in self.controllers[:4]:
             for btn, value in _ANYBOR_REMAP_VALUES.items():

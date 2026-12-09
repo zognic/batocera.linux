@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import json
@@ -11,7 +31,7 @@ from PIL import Image
 from batocera_common.dataclasses import cached_dataclass
 from batocera_common.paths import BATOCERA_SHARE_DIR
 from batocera_launch import BezelFiles, create_gun_border_image, create_transparent_image, get_image_size
-from batocera_launch_mame_common import get_machine_size
+from batocera_launch_mame_common import get_machine_rotation
 
 from .base import MAMEBase
 
@@ -24,6 +44,7 @@ class MAMEBezels(MAMEBase):
         try:
             await self.__write_bezel_config(self.bezel_set)
         except Exception:
+            _logger.exception('Bezel setup failed, continuing without it')
             await self.__write_bezel_config(None)
 
     async def __write_bezel_config(self, bezel_set: str | None, /) -> None:
@@ -99,7 +120,7 @@ class MAMEBezels(MAMEBase):
                 bz_height = image_height - bz_y - bz_bottom
             else:
                 image_width, image_height = get_image_size(bezel_files.png)
-                _, _, rotate = await get_machine_size(self.rom.stem, tmp_zip_dir)
+                rotate = await get_machine_rotation(self.rom.stem, tmp_zip_dir)
 
                 # assumes that all bezels are setup for 4:3H or 3:4V aspects
                 if rotate == 270 or rotate == 90:

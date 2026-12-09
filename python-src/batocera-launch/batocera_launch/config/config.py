@@ -1,6 +1,27 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import logging
+import xml.etree.ElementTree as ET
 from collections import ChainMap
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar, Final, Literal, Self, cast, overload
@@ -8,9 +29,10 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final, Literal, Self, cast, ove
 from batocera_common.dataclasses import cached_dataclass, cached_property
 from batocera_common.key_value_config import KeyValueConfig
 from batocera_common.paths import BATOCERA_CONF
+from batocera_common.settings import settings_sections
 
 from ..exceptions import MissingEmulator
-from ..paths import BATOCERA_SHADERS, USER_SHADERS
+from ..paths import BATOCERA_SHADERS, SYSTEM_ES_DIR, USER_ES_DIR, USER_SHADERS
 from .defaults import load_defaults, load_system_defaults
 from .es_settings import ESSettings
 
@@ -23,14 +45,19 @@ if TYPE_CHECKING:
 _logger: Final = logging.getLogger(__name__)
 
 
-def _settings_sections(system: str, rom: Path, /) -> Iterator[str]:
-    # sanitize rule by EmulationStation
-    # see FileData::getConfigurationName() on batocera-emulationstation
-    settings_name = rom.name.replace('=', '').replace('#', '')
-
-    yield f'{system}["{settings_name}"]'  # game-specific
-    yield f'{system}.folder["{rom.parent}"]'  # folder-specific
-    yield system
+def _system_emulators(system: str, /) -> set[str] | None:
+    # the emulators es offers for the system, the last es_systems*.cfg naming it winning; None: no file names it
+    emulators: set[str] | None = None
+    for es_dir in (SYSTEM_ES_DIR, USER_ES_DIR):
+        for path in sorted(es_dir.glob('es_systems*.cfg')):
+            try:
+                root = ET.parse(path).getroot()
+            except ET.ParseError, OSError:
+                continue
+            for element in root.iter('system'):
+                if element.findtext('name') == system and (found := element.find('emulators')) is not None:
+                    emulators = {emulator.get('name', '') for emulator in found.iter('emulator')}
+    return emulators
 
 
 type UIMode = Literal['Full', 'Kiosk', 'Kid']
@@ -151,15 +178,19 @@ class SystemConfig(Config):
     core_forced: bool
     use_guns: bool = field(init=False)
     use_wheels: bool = field(init=False)
+    use_trackballs: bool = field(init=False)
+    use_spinners: bool = field(init=False)
     ui_mode: Literal['Full', 'Kiosk', 'Kid']
     show_fps: bool
 
     def __post_init__(self) -> None:
         object.__setattr__(self, 'use_guns', self.get_bool('use_guns'))
         object.__setattr__(self, 'use_wheels', self.get_bool('use_wheels'))
+        object.__setattr__(self, 'use_trackballs', self.get_bool('use_trackballs'))
+        object.__setattr__(self, 'use_spinners', self.get_bool('use_spinners'))
 
     def remove_user_setting(self, key: str, value: str, /) -> None:
-        names = {f'{section}.{key}' for section in _settings_sections(self.system, self.rom)}
+        names = {f'{section}.{key}' for section in settings_sections(self.system, self.rom)}
         lines = BATOCERA_CONF.read_text(encoding='latin1').splitlines(keepends=True)
         kept = [
             line
@@ -200,7 +231,7 @@ class SystemConfig(Config):
 
         rom = args.rom
 
-        system_settings = ChainMap(*(user_config.section(section) for section in _settings_sections(args.system, rom)))
+        system_settings = ChainMap(*(user_config.section(section) for section in settings_sections(args.system, rom)))
         global_settings = user_config.section('global')
         user_settings = ChainMap(system_settings, global_settings)
         system_defaults = load_system_defaults(args.system)
@@ -232,12 +263,32 @@ class SystemConfig(Config):
             ui_mode = 'Full'
 
         emulator = data['emulator']
+        core = data.get('core', None)
+        emulator_forced = 'emulator' in user_settings
+        core_forced = 'core' in user_settings
+
+        # as es does: a chosen emulator that no longer runs the system gives way to the default
+        if (
+            emulator_forced
+            and args.emulator is None
+            and emulator != system_defaults['emulator']
+            and (emulators := _system_emulators(args.system)) is not None
+            and emulator not in emulators
+        ):
+            _logger.warning(
+                'emulator %s no longer runs %s, using %s instead', emulator, args.system, system_defaults['emulator']
+            )
+            emulator, core = system_defaults['emulator'], system_defaults['core']
+            data['emulator'], data['core'] = emulator, core
+            emulator_forced = core_forced = False
+
         if args.emulator is not None:
             emulator = args.emulator
+            emulator_forced = True
 
-        core = data.get('core', None)
         if args.core is not None:
             core = args.core
+            core_forced = True
 
         if 'use_guns' not in data and args.lightgun:
             data['use_guns'] = True
@@ -259,6 +310,28 @@ class SystemConfig(Config):
                 )
             else:
                 _logger.info("use_wheels manually set to '%s' to flagless game", data['use_wheels'])
+
+        if 'use_trackballs' not in data and args.trackball:
+            data['use_trackballs'] = True
+        elif 'use_trackballs' in data:
+            if args.trackball:
+                _logger.warning(
+                    "use_trackballs manually set to '%s' to flagged game (auto-detection overridden)",
+                    data['use_trackballs'],
+                )
+            else:
+                _logger.info("use_trackballs manually set to '%s' to flagless game", data['use_trackballs'])
+
+        if 'use_spinners' not in data and args.spinner:
+            data['use_spinners'] = True
+        elif 'use_spinners' in data:
+            if args.spinner:
+                _logger.warning(
+                    "use_spinners manually set to '%s' to flagged game (auto-detection overridden)",
+                    data['use_spinners'],
+                )
+            else:
+                _logger.info("use_spinners manually set to '%s' to flagless game", data['use_spinners'])
 
         data.update(
             (key, value)
@@ -286,10 +359,10 @@ class SystemConfig(Config):
             system=args.system,
             rom=rom,
             emulator=emulator,
-            emulator_forced=('emulator' in user_settings or args.emulator is not None),
+            emulator_forced=emulator_forced,
             raw_core=core,
             core=core or '',
-            core_forced=('core' in user_settings or args.core is not None),
+            core_forced=core_forced,
             ui_mode=ui_mode,
             show_fps=show_fps,
         )

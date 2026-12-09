@@ -1,3 +1,23 @@
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
 from __future__ import annotations
 
 import asyncio
@@ -22,6 +42,10 @@ _logger = logging.getLogger(__name__)
 type Difference = tuple[None, Path] | tuple[Path, None] | tuple[Path, Path]
 
 
+def _same_link(left: Path, right: Path, /) -> bool:
+    return left.is_symlink() and right.is_symlink() and left.readlink() == right.readlink()
+
+
 def _dircmp_differences(comparison: filecmp.dircmp[str], /) -> Iterator[Difference]:
     left = Path(comparison.left)
     right = Path(comparison.right)
@@ -32,8 +56,9 @@ def _dircmp_differences(comparison: filecmp.dircmp[str], /) -> Iterator[Differen
         (left / name, right / name) for name in comparison.diff_files + comparison.funny_files + comparison.common_funny
     )
 
-    for sub in comparison.subdirs.values():
-        yield from _dircmp_differences(sub)
+    for name, sub in comparison.subdirs.items():
+        if not _same_link(left / name, right / name):
+            yield from _dircmp_differences(sub)
 
 
 @dataclass(slots=True)

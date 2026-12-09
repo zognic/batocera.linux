@@ -34,6 +34,10 @@ ifeq ($(BR2_PACKAGE_BATOCERA_SPLASH_MPV),y)
     # Overrides the RGA option for Mainline rockchip boards (Forces stateless v4l2request)
     ifeq ($(BR2_PACKAGE_BATOCERA_SPLASH_MPV_RK_MAINLINE),y)
         BATOCERA_SPLASH_PLAYER_OPTIONS = --vo=gpu --gpu-context=drm --hwdec=v4l2request
+        ifeq ($(BR2_PACKAGE_BATOCERA_TARGET_RK3562),y)
+            # Avoid expensive default GPU scaling that drops splash frames on RK3562.
+            BATOCERA_SPLASH_PLAYER_OPTIONS += --profile=fast
+        endif
     endif
     # RPi use drm-copy
     ifeq ($(BR2_PACKAGE_BATOCERA_SPLASH_MPV_RPI),y)
@@ -50,14 +54,18 @@ ifeq ($(BR2_PACKAGE_BATOCERA_SPLASH_MPV),y)
     # Allwinner H6, H616 H700 boards using stateless v4l2request decoding over Panfrost/DRM
     ifeq ($(BR2_PACKAGE_BATOCERA_SPLASH_MPV_ALLWINNER),y)
         BATOCERA_SPLASH_PLAYER_OPTIONS = --vo=gpu --gpu-context=drm --hwdec=v4l2request-copy
+        # H6 cedrus outputs AFBC, only the display plane can scan that out
+        ifeq ($(BR2_PACKAGE_BATOCERA_TARGET_H6),y)
+            BATOCERA_SPLASH_PLAYER_OPTIONS = --vo=gpu --gpu-context=drm --hwdec=v4l2request --gpu-hwdec-interop=v4l2request-overlay
+        endif
+        # T527 has no video plane yet, zero-copy into the GPU with cheap scaling keeps 60 fps
+        ifeq ($(BR2_PACKAGE_BATOCERA_TARGET_T527),y)
+            BATOCERA_SPLASH_PLAYER_OPTIONS = --vo=gpu --gpu-context=drm --hwdec=v4l2request --profile=fast
+        endif
     endif
     # Targets that should remain empty (handled by internal defaults)
     ifeq ($(BR2_PACKAGE_BATOCERA_SPLASH_MPV_INTERNAL_DEFAULTS),y)
         BATOCERA_SPLASH_PLAYER_OPTIONS =
-    endif
-    # Specific override for Amlogic vendor kernel with Panfrost enabled
-    ifeq ($(BR2_PACKAGE_BATOCERA_SPLASH_MPV_A3GEN2),y)
-        BATOCERA_SPLASH_PLAYER_OPTIONS = --vo=sdl
     endif
 endif
 
@@ -93,6 +101,8 @@ define BATOCERA_SPLASH_INSTALL_SCRIPT
     mkdir -p $(TARGET_DIR)/etc/init.d
     install -m 0755 $(BR2_EXTERNAL_BATOCERA_PATH)/package/batocera/core/batocera-splash/scripts/Ssystem-splash \
         $(TARGET_DIR)/etc/init.d/S03system-splash
+    install -m 0755 $(BR2_EXTERNAL_BATOCERA_PATH)/package/batocera/core/batocera-splash/scripts/batocera-splash-logo \
+        $(TARGET_DIR)/usr/bin/batocera-splash-logo
     install -m 0755 $(BR2_EXTERNAL_BATOCERA_PATH)/package/batocera/core/batocera-splash/scripts/Ssplashscreencontrol \
         $(TARGET_DIR)/etc/init.d/S30splashscreencontrol
     install -m 0755 $(BR2_EXTERNAL_BATOCERA_PATH)/package/batocera/core/batocera-splash/scripts/$(BATOCERA_SPLASH_SCRIPT) \
